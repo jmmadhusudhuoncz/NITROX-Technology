@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /studio
+Disallow: /portal
+Disallow: /client
+Disallow: /dashboard
+Disallow: /track
+Disallow: /track-request
+Disallow: /auth/
+
+Sitemap: https://nitrox.technology/sitemap.xml

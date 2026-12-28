@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline — NITROX Technology</title>
+    <meta name="theme-color" content="#050814" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #050814;
+        color: #ffffff;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 520px;
+        background: #0b122b;
+        border: 1px solid rgba(22, 75, 255, 0.45);
+        border-radius: 24px;
+        padding: 32px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      }
+      .eyebrow {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #b7ff00;
+        margin-bottom: 10px;
+      }
+      h1 {
+        font-size: 26px;
+        font-weight: 800;
+        line-height: 1.2;
+        margin-bottom: 12px;
+      }
+      p {
+        font-size: 14px;
+        line-height: 1.65;
+        color: rgba(255, 255, 255, 0.78);
+        margin-bottom: 22px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+      .btn-primary {
+        background: #b7ff00;
+        color: #050814;
+        border: 0;
+        border-radius: 12px;
+        padding: 12px 20px;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+      }
+      .btn-secondary {
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 12px;
+        padding: 12px 18px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+      }
+      .links {
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        padding-top: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        font-size: 13px;
+      }
+      .links a {
+        color: #dbe4ff;
+        text-decoration: none;
+      }
+      .links a:hover { color: #b7ff00; }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <p class="eyebrow">NITROX Technology · Offline Mode</p>
+      <h1>You are currently offline</h1>
+      <p>
+        Live order submissions, attachment uploads, order tracking, and admin controls require an active internet connection. Cached pages remain readable offline.
+      </p>
+      <div class="actions">
+        <button class="btn-primary" type="button" onclick="window.location.reload()">
+          Retry Connection
+        </button>
+        <a class="btn-secondary" href="/">Return to Home</a>
+      </div>
+      <nav class="links" aria-label="Cached public pages">
+        <a href="/services">Services</a>
+        <a href="/projects">Projects</a>
+        <a href="/team">Our Team</a>
+        <a href="/about">About Agency</a>
+      </nav>
+    </main>
+  </body>
+</html>

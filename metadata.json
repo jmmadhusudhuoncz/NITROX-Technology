@@ -1,0 +1,6 @@
+{
+  "name": "NITROX Technology",
+  "description": "NITROX Technology is an international technology agency delivering innovative digital solutions through development, design, AI, 3D technologies, and digital marketing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

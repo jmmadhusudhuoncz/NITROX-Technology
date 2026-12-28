@@ -1,0 +1,841 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Space Grotesk", "Noto Sans Bengali", "Noto Sans Devanagari", "Noto Sans Arabic", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", "Noto Sans Bengali", "Noto Sans Devanagari", "Noto Sans Arabic", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Official NITROX Technology Brand Colour Identity:
+     Royal Blue (#164BFF) + Neon Lime (#B7FF00) + Pure White (#FFFFFF) + Deep Navy (#050814) */
+  --color-nitrox-blue: #164BFF;
+  --color-nitrox-blue-dark: #0E35C4;
+  --color-nitrox-navy: #050814;
+  --color-nitrox-navy-elevated: #0B122B;
+  --color-nitrox-lime: #B7FF00;
+  --color-nitrox-lime-bright: #C8FF33;
+  --color-nitrox-white: #FFFFFF;
+  --color-nitrox-soft-blue: #F4F7FF;
+
+  /* Standardized token aliases mapped strictly to the official 4-colour system */
+  --color-nitrox-black: #050814;
+  --color-nitrox-charcoal: #050814;
+  --color-nitrox-charcoal-elevated: #0B122B;
+  --color-nitrox-gray: #F4F7FF;
+  --color-nitrox-carbon: #050814;
+  --color-nitrox-panel: #0B122B;
+  --color-nitrox-elevated: #111C42;
+  --color-nitrox-green: #B7FF00;
+  --color-nitrox-neon: #B7FF00;
+  --color-nitrox-acid: #C8FF33;
+  --color-nitrox-emerald: #164BFF;
+  --color-nitrox-cyan: #164BFF;
+  --color-nitrox-text: #FFFFFF;
+  --color-nitrox-secondary: #DBE4FF;
+  --color-nitrox-muted: #5A6A94;
+}
+
+@layer base {
+  html {
+    background-color: #050814;
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    scroll-behavior: auto;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: #050814;
+    color: #FFFFFF;
+    overflow-x: clip;
+    overscroll-behavior-y: none;
+    selection-background-color: #B7FF00;
+    selection-color: #050814;
+  }
+
+  ::selection {
+    background: #B7FF00;
+    color: #050814;
+  }
+}
+
+/* ============================================================================
+   NITROX PREMIUM GLASSMORPHISM DESIGN SYSTEM (DESKTOP BLUR + MOBILE OPTIMIZED)
+   ============================================================================ */
+
+/* Floating Glass Navigation Shell */
+.nitrox-glass-nav {
+  background: linear-gradient(
+    135deg,
+    rgba(7, 13, 34, 0.92) 0%,
+    rgba(11, 20, 52, 0.88) 55%,
+    rgba(6, 11, 28, 0.94) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 18px 44px -12px rgba(5, 8, 20, 0.78),
+    0 0 28px -10px rgba(22, 75, 255, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Selective Glass Container Surface (Dark Mode Sections) */
+.nitrox-glass-surface {
+  background: linear-gradient(
+    145deg,
+    rgba(12, 21, 52, 0.84) 0%,
+    rgba(6, 11, 29, 0.92) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    0 24px 56px -18px rgba(5, 8, 20, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Premium Dark Glass Card */
+.nitrox-glass-card {
+  background: linear-gradient(
+    150deg,
+    rgba(14, 24, 58, 0.82) 0%,
+    rgba(7, 13, 33, 0.92) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 20px 44px -16px rgba(5, 8, 20, 0.65),
+    0 0 26px -14px rgba(22, 75, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+
+.nitrox-glass-card:hover {
+  border-color: rgba(183, 255, 0, 0.48);
+  box-shadow:
+    0 24px 52px -16px rgba(5, 8, 20, 0.78),
+    0 0 32px -12px rgba(22, 75, 255, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* Royal Blue Accent Glass Card */
+.nitrox-glass-card-accent {
+  background: radial-gradient(circle at 88% 14%, rgba(183, 255, 0, 0.18) 0%, rgba(22, 75, 255, 0) 48%),
+    linear-gradient(
+      145deg,
+      rgba(22, 75, 255, 0.88) 0%,
+      rgba(11, 35, 128, 0.94) 100%
+    );
+  border: 1px solid rgba(183, 255, 0, 0.45);
+  box-shadow:
+    0 22px 48px -16px rgba(5, 8, 20, 0.65),
+    0 0 30px -12px rgba(22, 75, 255, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+/* Hero Glass Showcase Container */
+.nitrox-glass-hero {
+  background: radial-gradient(circle at 82% 20%, rgba(183, 255, 0, 0.2) 0%, rgba(22, 75, 255, 0) 48%),
+    linear-gradient(
+      135deg,
+      rgba(22, 75, 255, 0.9) 0%,
+      rgba(13, 46, 168, 0.88) 52%,
+      rgba(5, 8, 20, 0.96) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 26px 64px -18px rgba(5, 8, 20, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Pure White & Light Glass Editorial Surfaces */
+.editorial-surface {
+  background-color: #FFFFFF;
+  color: #050814;
+}
+
+.nitrox-glass-light,
+.editorial-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(244, 247, 255, 0.92) 100%
+  );
+  border: 1px solid rgba(22, 75, 255, 0.16);
+  box-shadow:
+    0 18px 42px -16px rgba(5, 8, 20, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+
+.nitrox-glass-light:hover,
+.editorial-card:hover {
+  border-color: rgba(22, 75, 255, 0.38);
+  box-shadow:
+    0 22px 48px -16px rgba(22, 75, 255, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.editorial-card-lime {
+  background: #F4F7FF;
+  border: 1px solid rgba(22, 75, 255, 0.2);
+  box-shadow: 0 14px 34px -12px rgba(22, 75, 255, 0.1);
+}
+
+/* Compact Glass Pill */
+.nitrox-glass-pill {
+  background: rgba(14, 25, 64, 0.82);
+  border: 1px solid rgba(22, 75, 255, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Enable backdrop-filter blur ONLY on desktop/tablet viewports for 60fps mobile scrolling */
+@media (min-width: 768px) {
+  .nitrox-glass-nav {
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .nitrox-glass-surface,
+  .nitrox-panel-glass {
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .nitrox-glass-card {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+}
+
+/* Deep Navy & Royal Blue Agency Surfaces */
+.agency-dark-surface {
+  background:
+    radial-gradient(circle at 82% 12%, rgba(22, 75, 255, 0.28) 0%, rgba(5, 8, 20, 0) 46%),
+    radial-gradient(circle at 14% 78%, rgba(183, 255, 0, 0.08) 0%, rgba(5, 8, 20, 0) 42%),
+    linear-gradient(180deg, #050814 0%, #0A112A 52%, #050814 100%);
+  color: #FFFFFF;
+}
+
+.agency-blue-surface {
+  background:
+    radial-gradient(circle at 84% 16%, rgba(183, 255, 0, 0.22) 0%, rgba(22, 75, 255, 0) 46%),
+    linear-gradient(135deg, #164BFF 0%, #0E35C4 60%, #07195C 100%);
+  color: #FFFFFF;
+}
+
+.agency-blue-glow {
+  background: radial-gradient(circle at 50% 0%, rgba(22, 75, 255, 0.24) 0%, rgba(22, 75, 255, 0) 70%);
+}
+
+/* Crisp Corporate Photography Treatment */
+.monochrome-photo {
+  filter: none;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nitrox-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.nitrox-panel-glass {
+  background: rgba(7, 12, 30, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.nitrox-glow-border {
+  border: 1px solid rgba(183, 255, 0, 0.45);
+  box-shadow: 0 12px 36px -8px rgba(22, 75, 255, 0.28);
+}
+
+/* Neon Lime Highlight Word (#B7FF00 on Deep Navy #050814) */
+.nitrox-highlight-word {
+  background: #B7FF00;
+  color: #050814;
+  padding: 0.04em 0.28em;
+  border-radius: 0.28em;
+  display: inline-block;
+  box-shadow: 0 8px 26px rgba(183, 255, 0, 0.32);
+}
+
+.nitrox-highlight-blue {
+  background: #164BFF;
+  color: #FFFFFF;
+  padding: 0.04em 0.28em;
+  border-radius: 0.28em;
+  display: inline-block;
+  box-shadow: 0 8px 24px rgba(22, 75, 255, 0.28);
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Continuous Left-to-Right Promotional Announcement Marquee */
+@keyframes nitroxPromoMarqueeLtr {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.nitrox-promo-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: nitroxPromoMarqueeLtr 28s linear infinite;
+}
+
+.nitrox-promo-marquee-viewport:hover .nitrox-promo-marquee-track,
+.nitrox-promo-marquee-viewport:focus-within .nitrox-promo-marquee-track,
+.nitrox-promo-motion-paused .nitrox-promo-marquee-track {
+  animation-play-state: paused;
+}
+
+.nitrox-promo-marquee-mask {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 5%,
+    #000 95%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 5%,
+    #000 95%,
+    transparent 100%
+  );
+}
+
+.nitrox-reduced-motion .nitrox-promo-marquee-track {
+  animation: none !important;
+  transform: translate3d(0, 0, 0) !important;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050814;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #164BFF;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B7FF00;
+}
+
+@keyframes nitroxPageEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-nitrox-page-enter {
+  animation: nitroxPageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nitrox-gradient-text {
+  background: linear-gradient(90deg, #B7FF00 0%, #FFFFFF 55%, #B7FF00 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.nitrox-lime-gradient-text {
+  background: linear-gradient(90deg, #B7FF00 0%, #D9FF66 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Our Teams Vertical Pillar Outlined Typography */
+.nitrox-team-pillar-text {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  color: transparent;
+  -webkit-text-stroke: 1.4px rgba(255, 255, 255, 0.44);
+  transition: -webkit-text-stroke-color 240ms ease, opacity 240ms ease;
+}
+
+.group:hover .nitrox-team-pillar-text {
+  -webkit-text-stroke-color: rgba(183, 255, 0, 0.82);
+}
+
+.nitrox-circular-avatar-clip {
+  clip-path: circle(48.5% at 50% 50%);
+}
+
+.nitrox-adjustable-avatar {
+  transform: translate3d(var(--avatar-x, 0%), var(--avatar-y, 0%), 0) scale(var(--avatar-scale, 1));
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .nitrox-adjustable-avatar {
+  transform: translate3d(var(--avatar-x, 0%), var(--avatar-y, 0%), 0)
+    scale(calc(var(--avatar-scale, 1) * 1.035));
+}
+
+/* Robot Technology Showcase Lightweight Animations */
+@keyframes nitroxRobotFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+@keyframes nitroxRingSpinCw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nitroxRingSpinCcw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes nitroxParticleOrbit {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.2);
+    opacity: 1;
+  }
+}
+
+@keyframes nitroxDeptPanelSwitch {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.nitrox-robot-float {
+  animation: nitroxRobotFloat 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.nitrox-robot-ring-cw {
+  animation: nitroxRingSpinCw 28s linear infinite;
+  will-change: transform;
+}
+
+.nitrox-robot-ring-ccw {
+  animation: nitroxRingSpinCcw 20s linear infinite;
+  will-change: transform;
+}
+
+.nitrox-robot-particle {
+  animation: nitroxParticleOrbit 5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.nitrox-dept-panel-enter {
+  animation: nitroxDeptPanelSwitch 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ============================================================================
+   NITROX HERO HUMAN & ROBOTIC HANDS CINEMATIC MOTION (COMPOSITOR-ONLY)
+   ============================================================================ */
+
+@keyframes nitroxHumanHandApproach {
+  0%,
+  100% {
+    transform: translate3d(-12px, 3px, 0) rotate(0.9deg);
+  }
+  50% {
+    transform: translate3d(10px, -2px, 0) rotate(-0.6deg);
+  }
+}
+
+@keyframes nitroxHumanFingerFlex {
+  0%,
+  100% {
+    transform: rotate(0.7deg) scale(1);
+  }
+  50% {
+    transform: rotate(-0.85deg) scale(1.012);
+  }
+}
+
+@keyframes nitroxRobotHandApproach {
+  0%,
+  100% {
+    transform: translate3d(12px, -2px, 0) rotate(-0.85deg);
+  }
+  50% {
+    transform: translate3d(-10px, 2px, 0) rotate(0.6deg);
+  }
+}
+
+@keyframes nitroxRobotFingerArticulate {
+  0%,
+  100% {
+    transform: rotate(-0.65deg) scale(1);
+  }
+  50% {
+    transform: rotate(0.8deg) scale(1.012);
+  }
+}
+
+@keyframes nitroxFingertipEnergyPulse {
+  0%,
+  100% {
+    transform: translate3d(-50%, -50%, 0) scale(0.76);
+    opacity: 0.42;
+  }
+  50% {
+    transform: translate3d(-50%, -50%, 0) scale(1.22);
+    opacity: 0.96;
+  }
+}
+
+@keyframes nitroxFingertipRingRipple {
+  0% {
+    transform: translate3d(-50%, -50%, 0) scale(0.45);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.65;
+  }
+  55% {
+    transform: translate3d(-50%, -50%, 0) scale(1.55);
+    opacity: 0.25;
+  }
+  100% {
+    transform: translate3d(-50%, -50%, 0) scale(2.15);
+    opacity: 0;
+  }
+}
+
+@keyframes nitroxHeroParticleDrift {
+  0% {
+    transform: translate3d(0, 4px, 0) scale(0.7);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(var(--p-dx, 6px), var(--p-dy, -18px), 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.nitrox-hand-human-approach {
+  animation: nitroxHumanHandApproach 7.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+}
+
+.nitrox-hand-human-finger {
+  transform-origin: 28% 48%;
+  animation: nitroxHumanFingerFlex 7.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+}
+
+.nitrox-hand-robot-approach {
+  animation: nitroxRobotHandApproach 7.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+}
+
+.nitrox-hand-robot-finger {
+  transform-origin: 72% 48%;
+  animation: nitroxRobotFingerArticulate 7.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+}
+
+.nitrox-fingertip-pulse {
+  animation: nitroxFingertipEnergyPulse 7.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform, opacity;
+}
+
+.nitrox-fingertip-ring {
+  animation: nitroxFingertipRingRipple 7.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.nitrox-hero-particle {
+  animation: nitroxHeroParticleDrift var(--p-dur, 5.4s) ease-in-out var(--p-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+/* Seamlessly melt studio vignette outer edges into deep navy #050814 while keeping fingertips sharp */
+.nitrox-hand-feather-left {
+  -webkit-mask-image: radial-gradient(
+    ellipse 54% 44% at 62% 50%,
+    #000 44%,
+    rgba(0, 0, 0, 0.72) 68%,
+    rgba(0, 0, 0, 0.16) 84%,
+    transparent 95%
+  );
+  mask-image: radial-gradient(
+    ellipse 54% 44% at 62% 50%,
+    #000 44%,
+    rgba(0, 0, 0, 0.72) 68%,
+    rgba(0, 0, 0, 0.16) 84%,
+    transparent 95%
+  );
+}
+
+.nitrox-hand-feather-right {
+  -webkit-mask-image: radial-gradient(
+    ellipse 54% 44% at 38% 50%,
+    #000 44%,
+    rgba(0, 0, 0, 0.72) 68%,
+    rgba(0, 0, 0, 0.16) 84%,
+    transparent 95%
+  );
+  mask-image: radial-gradient(
+    ellipse 54% 44% at 38% 50%,
+    #000 44%,
+    rgba(0, 0, 0, 0.72) 68%,
+    rgba(0, 0, 0, 0.16) 84%,
+    transparent 95%
+  );
+}
+
+.nitrox-hero-motion-paused,
+.nitrox-hero-motion-paused * {
+  animation-play-state: paused !important;
+}
+
+/* Elegant AI & Robotics Architectural Background Grid with Soft Vignette Fade */
+.nitrox-hero-tech-backdrop {
+  background-image:
+    linear-gradient(to right, rgba(22, 75, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 75, 255, 0.14) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 68% at 50% 42%, #000 18%, transparent 82%);
+  mask-image: radial-gradient(ellipse 80% 68% at 50% 42%, #000 18%, transparent 82%);
+}
+
+@keyframes nitroxHeroTextReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.nitrox-hero-text-enter {
+  animation: nitroxHeroTextReveal 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* About Agency Section: Lightweight Compositor-Only Accent Animations */
+@keyframes nitroxAboutUnderlineReveal {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes nitroxAboutBorderSweep {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translate3d(-12%, 0, 0);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translate3d(12%, 0, 0);
+  }
+}
+
+.nitrox-about-underline {
+  transform-origin: left center;
+  animation: nitroxAboutUnderlineReveal 680ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+  will-change: transform, opacity;
+}
+
+.nitrox-about-border-glow {
+  animation: nitroxAboutBorderSweep 6.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.nitrox-about-motion-paused .nitrox-about-border-glow {
+  animation-play-state: paused;
+}
+
+.nitrox-reduced-motion .nitrox-about-underline,
+.nitrox-reduced-motion .nitrox-about-border-glow {
+  animation: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* ============================================================================
+   NITROX GLOBAL SKELETON SHIMMER SYSTEM (GPU-COMPOSITED TRANSLATE3D)
+   ============================================================================ */
+
+@keyframes nitroxSkeletonShimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.nitrox-skeleton {
+  position: relative;
+  overflow: hidden;
+  contain: layout paint;
+  background-color: #0e183b;
+}
+
+.nitrox-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    rgba(22, 75, 255, 0) 0%,
+    rgba(22, 75, 255, 0.24) 40%,
+    rgba(183, 255, 0, 0.16) 54%,
+    rgba(22, 75, 255, 0) 100%
+  );
+  animation: nitroxSkeletonShimmer 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+.nitrox-skeleton-low-end::after {
+  background: linear-gradient(
+    90deg,
+    rgba(22, 75, 255, 0) 0%,
+    rgba(22, 75, 255, 0.14) 50%,
+    rgba(22, 75, 255, 0) 100%
+  );
+  animation-duration: 2.15s;
+}
+
+.nitrox-skeleton-static::after,
+.nitrox-reduced-motion .nitrox-skeleton::after {
+  animation: none !important;
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-nitrox-page-enter,
+  .animate-marquee,
+  .nitrox-robot-float,
+  .nitrox-robot-ring-cw,
+  .nitrox-robot-ring-ccw,
+  .nitrox-robot-particle,
+  .nitrox-dept-panel-enter,
+  .nitrox-hand-human-approach,
+  .nitrox-hand-human-finger,
+  .nitrox-hand-robot-approach,
+  .nitrox-hand-robot-finger,
+  .nitrox-fingertip-pulse,
+  .nitrox-fingertip-ring,
+  .nitrox-hero-particle,
+  .nitrox-hero-text-enter,
+  .nitrox-promo-marquee-track,
+  .nitrox-about-underline,
+  .nitrox-about-border-glow {
+    animation: none !important;
+    transform: translate3d(0, 0, 0) !important;
+  }
+
+  .nitrox-skeleton::after {
+    animation: none !important;
+    display: none !important;
+  }
+}
+
+.nitrox-hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.nitrox-hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ============================================================================
+   MULTILINGUAL & RTL (ARABIC / URDU) TYPOGRAPHY & DIRECTIONAL SUPPORT
+   ============================================================================ */
+html[dir="rtl"] {
+  direction: rtl;
+}
+
+html[dir="rtl"] .nitrox-about-underline {
+  transform-origin: right center;
+}
+
+html[dir="rtl"] .nitrox-rtl-flip {
+  transform: scaleX(-1);
+}
+
+html[data-nitrox-lang="bn"],
+html[data-nitrox-lang="hi"],
+html[data-nitrox-lang="ar"],
+html[data-nitrox-lang="ur"] {
+  line-height: 1.65;
+}
+
+
