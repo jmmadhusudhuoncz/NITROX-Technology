@@ -4,6 +4,29 @@ import {
   LOCAL_VIDEO_POSTER_FALLBACKS,
   stripRemovedDemoAssetUrl,
 } from '../data/optimizedMediaManifest';
+import { withBasePath } from './basePath';
+
+function resolveLocalAssetWithBase(url: string): string {
+  if (!url) return url;
+  if (url.startsWith('/assets/') || url.startsWith('/src/assets/')) {
+    return withBasePath(url);
+  }
+  return url;
+}
+
+function resolveLocalSrcSetWithBase(srcSet: string | undefined): string | undefined {
+  if (!srcSet) return srcSet;
+  return srcSet
+    .split(',')
+    .map((entry) => {
+      const parts = entry.trim().split(/\s+/);
+      if (parts[0]) {
+        parts[0] = resolveLocalAssetWithBase(parts[0]);
+      }
+      return parts.join(' ');
+    })
+    .join(', ');
+}
 
 export interface NetworkMediaProfile {
   saveData: boolean;
@@ -184,10 +207,12 @@ export function buildResponsiveImagePlan(
         ? `${variant.webpSm} ${variant.smWidth}w`
         : `${variant.webpSm} ${variant.smWidth}w, ${variant.webp} ${variant.fullWidth}w`;
       return {
-        src: useSmallOnly ? variant.webpSm : variant.webp,
-        originalFallback: src.startsWith('/src/assets/') ? variant.webp : src,
-        avifSrcSet,
-        webpSrcSet,
+        src: resolveLocalAssetWithBase(useSmallOnly ? variant.webpSm : variant.webp),
+        originalFallback: resolveLocalAssetWithBase(
+          src.startsWith('/src/assets/') ? variant.webp : src
+        ),
+        avifSrcSet: resolveLocalSrcSetWithBase(avifSrcSet),
+        webpSrcSet: resolveLocalSrcSetWithBase(webpSrcSet),
         sizes,
         width: variant.width,
         height: variant.height,
@@ -258,8 +283,8 @@ export function buildResponsiveImagePlan(
   }
 
   return {
-    src,
-    originalFallback: src,
+    src: resolveLocalAssetWithBase(src),
+    originalFallback: resolveLocalAssetWithBase(src),
     sizes,
     isLocalOptimized: false,
     isUnsplash: false,
@@ -288,10 +313,13 @@ export function resolveOptimizedVideoSources(
   }
 
   return {
-    primaryMp4: variant?.mp4 || src,
-    webm: variant?.webm,
-    originalSrc: src,
-    posterFallback: resolvedPoster || manifestPoster || undefined,
+    primaryMp4: resolveLocalAssetWithBase(variant?.mp4 || src),
+    webm: variant?.webm ? resolveLocalAssetWithBase(variant.webm) : undefined,
+    originalSrc: resolveLocalAssetWithBase(src),
+    posterFallback:
+      resolvedPoster || manifestPoster
+        ? resolveLocalAssetWithBase(resolvedPoster || manifestPoster || '')
+        : undefined,
     isLocalOptimized: Boolean(variant),
   };
 }

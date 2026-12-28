@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { getAppBasePath } from '../utils/basePath';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -130,7 +131,7 @@ export function useServiceWorkerUpdate() {
     };
 
     navigator.serviceWorker
-      .getRegistration('/')
+      .getRegistration(getAppBasePath())
       .then((reg) => {
         if (!reg || !active) return;
         handleWaiting(reg);

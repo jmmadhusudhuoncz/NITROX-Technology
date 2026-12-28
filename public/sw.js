@@ -1,18 +1,30 @@
 /* NITROX Technology Service Worker (Safe Public Shell + Static Assets Only) */
-const SHELL_CACHE = 'nitrox-shell-v1';
-const ASSETS_CACHE = 'nitrox-assets-v1';
-const MEDIA_CACHE = 'nitrox-media-v1';
+const SHELL_CACHE = 'nitrox-shell-v2';
+const ASSETS_CACHE = 'nitrox-assets-v2';
+const MEDIA_CACHE = 'nitrox-media-v2';
 const ACTIVE_CACHES = new Set([SHELL_CACHE, ASSETS_CACHE, MEDIA_CACHE]);
 
+const SW_BASE = (() => {
+  try {
+    const p = (self.location && self.location.pathname) || '/sw.js';
+    const stripped = p.replace(/sw\.js$/i, '');
+    return stripped.endsWith('/') ? stripped : `${stripped}/`;
+  } catch {
+    return '/';
+  }
+})();
+
+const withSwBase = (rel) => `${SW_BASE}${String(rel || '').replace(/^\/+/, '')}`;
+
 const PRECACHE_URLS = [
-  '/',
-  '/offline.html',
-  '/manifest.webmanifest',
-  '/favicon.png',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/apple-touch-icon.png',
-  '/assets/nitrox-logo-official.png',
+  SW_BASE,
+  withSwBase('offline.html'),
+  withSwBase('manifest.webmanifest'),
+  withSwBase('favicon.png'),
+  withSwBase('pwa-192x192.png'),
+  withSwBase('pwa-512x512.png'),
+  withSwBase('apple-touch-icon.png'),
+  withSwBase('assets/nitrox-logo-official.png'),
 ];
 
 const BYPASS_PATH_PREFIXES = [
@@ -35,6 +47,14 @@ const BYPASS_FRAGMENTS = [
   '/storage/v1/object/authenticated/',
 ];
 
+function stripSwBase(pathname) {
+  if (SW_BASE === '/') return pathname;
+  const noTrail = SW_BASE.slice(0, -1);
+  if (pathname === noTrail || pathname === SW_BASE) return '/';
+  if (pathname.startsWith(SW_BASE)) return pathname.slice(noTrail.length);
+  return pathname;
+}
+
 function shouldBypass(request) {
   if (!request || request.method !== 'GET') return true;
   if (request.headers.has('range')) return true;
@@ -49,7 +69,7 @@ function shouldBypass(request) {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return true;
 
   const lowerHref = url.href.toLowerCase();
-  const lowerPath = url.pathname.toLowerCase();
+  const lowerPath = stripSwBase(url.pathname).toLowerCase();
 
   for (const prefix of BYPASS_PATH_PREFIXES) {
     if (lowerPath === prefix || lowerPath.startsWith(prefix + '/') || (prefix.endsWith('/') && lowerPath.startsWith(prefix))) {
@@ -103,9 +123,10 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   const isSameOrigin = url.origin === self.location.origin;
+  const appRelativePath = stripSwBase(url.pathname);
 
   // 1. Navigation requests (HTML routes): Network-first so fresh deploy hashes always load,
-  //    falling back to cached '/' SPA shell or '/offline.html' when offline.
+  //    falling back to cached SPA shell or offline fallback when offline.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -115,16 +136,16 @@ self.addEventListener('fetch', (event) => {
             if (ct.includes('text/html')) {
               const clone = response.clone();
               caches.open(SHELL_CACHE).then((cache) => {
-                cache.put('/', clone).catch(() => undefined);
+                cache.put(SW_BASE, clone).catch(() => undefined);
               });
             }
           }
           return response;
         })
         .catch(async () => {
-          const shellMatch = await caches.match('/');
+          const shellMatch = await caches.match(SW_BASE);
           if (shellMatch) return shellMatch;
-          const offlineFallback = await caches.match('/offline.html');
+          const offlineFallback = await caches.match(withSwBase('offline.html'));
           if (offlineFallback) return offlineFallback;
           return new Response('Offline — NITROX Technology', {
             status: 503,
@@ -137,7 +158,7 @@ self.addEventListener('fetch', (event) => {
 
   // 2. Hashed build bundles & immutable static assets (/assets/*.js, *.css):
   //    Cache-first ONLY if valid non-HTML response, keeping dynamic routes working offline once visited.
-  if (isSameOrigin && url.pathname.startsWith('/assets/')) {
+  if (isSameOrigin && appRelativePath.startsWith('/assets/')) {
     event.respondWith(
       caches.open(ASSETS_CACHE).then(async (cache) => {
         const cached = await cache.match(request);

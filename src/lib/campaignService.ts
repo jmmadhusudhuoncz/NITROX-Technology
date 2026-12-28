@@ -16,6 +16,7 @@ import {
   verifyMutationAffectedRow,
 } from '../utils/schemaAdapter';
 import type { PromotionalCampaign } from '../types/database';
+import { withBasePath } from '../utils/basePath';
 
 const CAMPAIGNS_KV_KEY = 'cms_collection_promotional_campaigns';
 
@@ -89,7 +90,7 @@ export async function syncReliableServerTime(force = false): Promise<{
   if (typeof window !== 'undefined' && typeof fetch === 'function') {
     try {
       const t0 = Date.now();
-      const resp = await fetch(window.location.origin, {
+      const resp = await fetch(`${window.location.origin}${withBasePath('/')}`, {
         method: 'HEAD',
         cache: 'no-store',
       });

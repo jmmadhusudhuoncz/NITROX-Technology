@@ -7,6 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { useSite } from './SiteContext';
+import { stripBasePath } from '../utils/basePath';
 import {
   CORE_LANGUAGES,
   LANGUAGE_STORAGE_KEY,
@@ -63,7 +64,7 @@ function readInitialLanguageCode(
   defaultLang: string
 ): string {
   if (typeof window === 'undefined') return defaultLang;
-  const pathname = window.location.pathname || '/';
+  const pathname = stripBasePath(window.location.pathname || '/');
   if (isAdminOrPrivatePath(pathname)) {
     return 'en';
   }
@@ -170,7 +171,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     if (typeof document === 'undefined' || typeof window === 'undefined') return;
     const applyHtmlAttributes = () => {
-      const adminRoute = isAdminOrPrivatePath(window.location.pathname || '/');
+      const adminRoute = isAdminOrPrivatePath(stripBasePath(window.location.pathname || '/'));
       if (adminRoute) {
         document.documentElement.lang = 'en';
         document.documentElement.dir = 'ltr';
@@ -198,7 +199,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       // Keep public URL clean & shareable without touching private /admin or /studio routes
       try {
-        const pathname = window.location.pathname || '/';
+        const pathname = stripBasePath(window.location.pathname || '/');
         if (!isAdminOrPrivatePath(pathname)) {
           const url = new URL(window.location.href);
           if (resolved.code === 'en') {

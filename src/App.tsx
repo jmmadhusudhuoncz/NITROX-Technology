@@ -19,6 +19,7 @@ import {
 } from './components/NitroxSkeletons';
 import { useDelayedSkeleton } from './hooks/useDelayedSkeleton';
 import { ROUTE_SKELETON_FLASH_DELAY_MS } from './utils/skeletonLifecycle';
+import { stripBasePath, withBasePath } from './utils/basePath';
 
 const AboutPage = lazyWithRetry(
   () => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })),
@@ -111,7 +112,7 @@ function AppRouter() {
   const { t, language, languageCode } = useLanguage();
 
   const [currentPath, setCurrentPath] = useState<string>(() => {
-    return window.location.pathname || '/';
+    return stripBasePath(window.location.pathname || '/');
   });
   const [currentSearch, setCurrentSearch] = useState<string>(() => {
     return window.location.search || '';
@@ -127,11 +128,12 @@ function AppRouter() {
     (path: string) => {
       const cleanPath = path.startsWith('/') ? path : `/${path}`;
       const [pathnameOnly, queryPart] = cleanPath.split('?');
+      const appPathOnly = stripBasePath(pathnameOnly || '/');
       const targetIsAdmin =
-        pathnameOnly === '/admin' ||
-        pathnameOnly.startsWith('/admin/') ||
-        pathnameOnly === '/studio' ||
-        pathnameOnly.startsWith('/studio/');
+        appPathOnly === '/admin' ||
+        appPathOnly.startsWith('/admin/') ||
+        appPathOnly === '/studio' ||
+        appPathOnly.startsWith('/studio/');
 
       const params = new URLSearchParams(queryPart || '');
       if (!targetIsAdmin && languageCode && languageCode !== 'en' && !params.has('lang')) {
@@ -140,12 +142,12 @@ function AppRouter() {
         params.delete('lang');
       }
       const nextSearch = params.toString() ? `?${params.toString()}` : '';
-      const nextFullUrl = `${pathnameOnly}${nextSearch}`;
+      const nextBrowserUrl = `${withBasePath(appPathOnly)}${nextSearch}`;
 
-      if (nextFullUrl !== window.location.pathname + window.location.search) {
-        window.history.pushState({}, '', nextFullUrl);
+      if (nextBrowserUrl !== window.location.pathname + window.location.search) {
+        window.history.pushState({}, '', nextBrowserUrl);
       }
-      setCurrentPath(pathnameOnly);
+      setCurrentPath(appPathOnly);
       setCurrentSearch(nextSearch);
       window.scrollTo({ top: 0, behavior: 'auto' });
     },
@@ -154,7 +156,7 @@ function AppRouter() {
 
   useEffect(() => {
     const handlePopState = () => {
-      const nextPath = window.location.pathname || '/';
+      const nextPath = stripBasePath(window.location.pathname || '/');
       setCurrentPath(nextPath);
       setCurrentSearch(window.location.search || '');
     };

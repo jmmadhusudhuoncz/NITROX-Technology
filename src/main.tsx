@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { getAppBasePath, withBasePath } from './utils/basePath';
 import './index.css';
 
 if (typeof window !== 'undefined') {
@@ -13,8 +14,10 @@ if (typeof window !== 'undefined') {
 
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
     window.addEventListener('load', () => {
+      const swScope = getAppBasePath();
+      const swUrl = withBasePath('/sw.js', swScope);
       navigator.serviceWorker
-        .register('/sw.js', { scope: '/' })
+        .register(swUrl, { scope: swScope })
         .then((registration) => {
           if (registration.waiting) {
             window.dispatchEvent(
