@@ -14,6 +14,8 @@ import {
   Layers,
   ListChecks,
   Mail,
+  MessageCircle,
+  Phone,
   Play,
   Send,
   ShieldCheck,
@@ -290,6 +292,32 @@ export function MemberPortfolioPage({
 
   const memberSlug = resolveMemberCanonicalSlug(member);
   const spotlightMeta = member.spotlight_meta || member.social_links?._spotlight;
+  const externalPortfolioUrl = sanitizeSafeUrl(
+    member.portfolio_url ||
+      member.social_links?.portfolio ||
+      member.social_links?.website ||
+      '',
+    ''
+  );
+  const publicContactEmail = member.show_public_email
+    ? (
+        member.public_contact_email ||
+        (typeof member.social_links?.email === 'string'
+          ? member.social_links.email.replace(/^mailto:/i, '').trim()
+          : '')
+      ).trim()
+    : '';
+  const publicPhone = (member.public_phone || member.social_links?.phone || '').trim();
+  const publicWhatsappRaw = (
+    member.public_whatsapp ||
+    member.social_links?.whatsapp ||
+    ''
+  ).trim();
+  const publicWhatsappHref = publicWhatsappRaw
+    ? publicWhatsappRaw.startsWith('http')
+      ? sanitizeSafeUrl(publicWhatsappRaw, '')
+      : `https://wa.me/${publicWhatsappRaw.replace(/[^\d]/g, '')}`
+    : '';
 
   const skillItems = resolveMemberSkillsForDisplay(member);
   const memberProjects = resolveMemberProjectsForDisplay(member, projects);
@@ -562,6 +590,20 @@ export function MemberPortfolioPage({
                   <ShoppingBag className="h-4 w-4 text-[#B7FF00]" />
                   <span>Book Specialist</span>
                 </button>
+
+                {externalPortfolioUrl && (
+                  <a
+                    href={externalPortfolioUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="portfolio-external-url-btn"
+                    className={`inline-flex items-center gap-2 rounded-full border border-[#B7FF00]/55 bg-[#B7FF00]/10 hover:bg-[#B7FF00] hover:text-[#050814] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#B7FF00] ${motionClass}`}
+                  >
+                    <Globe className="h-4 w-4" />
+                    <span>External Portfolio</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -1236,6 +1278,40 @@ export function MemberPortfolioPage({
                 Send a message directly regarding {member.department} work, or book an official specialist consultation.
               </p>
             </div>
+
+            {(publicContactEmail || publicPhone || publicWhatsappHref || externalPortfolioUrl) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {publicContactEmail && (
+                  <a
+                    href={`mailto:${publicContactEmail}`}
+                    className="flex items-center gap-3 rounded-2xl border border-white/12 bg-[#050814] hover:border-[#B7FF00]/60 px-4 py-3 text-xs text-white transition-colors"
+                  >
+                    <Mail className="h-4 w-4 text-[#B7FF00] shrink-0" />
+                    <span className="truncate">{publicContactEmail}</span>
+                  </a>
+                )}
+                {publicPhone && (
+                  <a
+                    href={`tel:${publicPhone.replace(/[^\d+]/g, '')}`}
+                    className="flex items-center gap-3 rounded-2xl border border-white/12 bg-[#050814] hover:border-[#B7FF00]/60 px-4 py-3 text-xs text-white transition-colors"
+                  >
+                    <Phone className="h-4 w-4 text-[#B7FF00] shrink-0" />
+                    <span className="truncate">{publicPhone}</span>
+                  </a>
+                )}
+                {publicWhatsappHref && (
+                  <a
+                    href={publicWhatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 rounded-2xl border border-white/12 bg-[#050814] hover:border-[#B7FF00]/60 px-4 py-3 text-xs text-white transition-colors"
+                  >
+                    <MessageCircle className="h-4 w-4 text-[#B7FF00] shrink-0" />
+                    <span className="truncate">WhatsApp: {publicWhatsappRaw}</span>
+                  </a>
+                )}
+              </div>
+            )}
 
             {sentOk ? (
               <div className="rounded-2xl border border-[#B7FF00] bg-[#B7FF00]/10 p-6 flex items-start gap-3 text-sm text-white">

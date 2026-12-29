@@ -16,7 +16,7 @@ import {
 import type { Skill, SkillCategory, OrbitStackSettings } from '../types/database';
 import { TechnologyIcon, resolveTechnologyIconMeta } from './TechnologyIcon';
 import { NitroxLogo } from './NitroxLogo';
-import { BASELINE_SKILLS, BASELINE_SKILL_CATEGORIES, BASELINE_ORBIT_SETTINGS } from '../data/baselineShowcase';
+import { BASELINE_ORBIT_SETTINGS } from '../data/baselineShowcase';
 import { useSite } from '../context/SiteContext';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import { useDocumentVisibility } from '../hooks/useDocumentVisibility';
@@ -211,11 +211,8 @@ export const EllipticalTechOrbit: React.FC<EllipticalTechOrbitProps> = ({
   onNavigate,
 }) => {
   const cms = useSite();
-  const skills = skillsProp && skillsProp.length > 0 ? skillsProp : cms.skills || BASELINE_SKILLS;
-  const categories =
-    categoriesProp && categoriesProp.length > 0
-      ? categoriesProp
-      : cms.skillCategories || BASELINE_SKILL_CATEGORIES;
+  const skills = skillsProp ?? cms.skills ?? [];
+  const categories = categoriesProp ?? cms.skillCategories ?? [];
   const settings = settingsProp || cms.orbitSettings || BASELINE_ORBIT_SETTINGS;
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
@@ -277,9 +274,7 @@ export const EllipticalTechOrbit: React.FC<EllipticalTechOrbitProps> = ({
     };
   }, []);
 
-  const baselineLookup = useMemo(() => {
-    return new Map(BASELINE_SKILLS.map((b) => [b.name.toLowerCase(), b]));
-  }, []);
+  // Live Supabase skills are used directly without static baseline substitution
 
   const publishedSkillsCount = useMemo(
     () => skills.filter((s) => s.is_published !== false).length,
@@ -501,22 +496,18 @@ export const EllipticalTechOrbit: React.FC<EllipticalTechOrbitProps> = ({
     STATUS_BADGE_STYLES[activeStatus] || STATUS_BADGE_STYLES['Actively Used'];
 
   const activeAssignedMembers = useMemo(() => {
-    if (!activeSkill) return ['Madhu', 'Jibon'];
-    if (Array.isArray(activeSkill.assigned_members) && activeSkill.assigned_members.length > 0) {
-      return activeSkill.assigned_members;
-    }
-    const base = baselineLookup.get(activeSkill.name.toLowerCase());
-    return base?.assigned_members || ['Madhu', 'Jibon'];
-  }, [activeSkill, baselineLookup]);
+    if (!activeSkill) return [];
+    return Array.isArray(activeSkill.assigned_members)
+      ? activeSkill.assigned_members.filter(Boolean)
+      : [];
+  }, [activeSkill]);
 
   const activeRelatedProjects = useMemo(() => {
-    if (!activeSkill) return ['NITROX Technology Agency Platform'];
-    if (Array.isArray(activeSkill.related_projects) && activeSkill.related_projects.length > 0) {
-      return activeSkill.related_projects;
-    }
-    const base = baselineLookup.get(activeSkill.name.toLowerCase());
-    return base?.related_projects || ['NITROX Technology Agency Platform'];
-  }, [activeSkill, baselineLookup]);
+    if (!activeSkill) return [];
+    return Array.isArray(activeSkill.related_projects)
+      ? activeSkill.related_projects.filter(Boolean)
+      : [];
+  }, [activeSkill]);
 
   return (
     <div className="w-full space-y-6">
@@ -936,40 +927,44 @@ export const EllipticalTechOrbit: React.FC<EllipticalTechOrbitProps> = ({
               </p>
 
               {/* Assigned Team Members */}
-              <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
-                <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-white/70">
-                  <Users className="w-3.5 h-3.5 text-[#B7FF00]" />
-                  <span>Assigned Agency Specialists</span>
+              {activeAssignedMembers.length > 0 && (
+                <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-white/70">
+                    <Users className="w-3.5 h-3.5 text-[#B7FF00]" />
+                    <span>Assigned Agency Specialists</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeAssignedMembers.map((member) => (
+                      <span
+                        key={member}
+                        className="px-2.5 py-1 rounded-lg bg-[#164BFF]/25 border border-[#164BFF]/55 text-xs font-medium text-white"
+                      >
+                        {member}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {activeAssignedMembers.map((member) => (
-                    <span
-                      key={member}
-                      className="px-2.5 py-1 rounded-lg bg-[#164BFF]/25 border border-[#164BFF]/55 text-xs font-medium text-white"
-                    >
-                      {member}
-                    </span>
-                  ))}
-                </div>
-              </div>
+              )}
 
               {/* Related Agency Projects */}
-              <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
-                <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-white/70">
-                  <FolderKanban className="w-3.5 h-3.5 text-[#38BDF8]" />
-                  <span>Powered Projects & Showcases</span>
+              {activeRelatedProjects.length > 0 && (
+                <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-white/70">
+                    <FolderKanban className="w-3.5 h-3.5 text-[#38BDF8]" />
+                    <span>Powered Projects & Showcases</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeRelatedProjects.map((proj) => (
+                      <span
+                        key={proj}
+                        className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/12 text-xs text-white/85"
+                      >
+                        {proj}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {activeRelatedProjects.map((proj) => (
-                    <span
-                      key={proj}
-                      className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/12 text-xs text-white/85"
-                    >
-                      {proj}
-                    </span>
-                  ))}
-                </div>
-              </div>
+              )}
 
               {/* Ring & Icon Metadata */}
               <div className="grid grid-cols-2 gap-3 pt-1">
@@ -992,7 +987,17 @@ export const EllipticalTechOrbit: React.FC<EllipticalTechOrbitProps> = ({
                 </div>
               </div>
             </div>
-          ) : null}
+          ) : (
+            <div className="py-10 text-center space-y-2">
+              <Orbit className="w-8 h-8 text-[#B7FF00] mx-auto opacity-80" />
+              <p className="font-display text-base font-bold text-white">
+                No published technologies in orbit yet
+              </p>
+              <p className="text-xs text-white/70 max-w-xs mx-auto">
+                Publish tools and skills from the Admin Panel to populate the interactive technology orbit.
+              </p>
+            </div>
+          )}
 
           {/* Quick-Select Strip inside Inspector */}
           <div className="pt-5 mt-5 border-t border-white/10">

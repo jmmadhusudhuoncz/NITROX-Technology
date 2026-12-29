@@ -125,7 +125,7 @@ export function AdminVideoManager({ onChanged }: AdminVideoManagerProps) {
     setLoading(true);
     setTableMissing(false);
 
-    let baseList: SiteVideoAnimation[] = BASELINE_VIDEO_ANIMATIONS;
+    let baseList: SiteVideoAnimation[] = isSupabaseConfigured ? [] : BASELINE_VIDEO_ANIMATIONS;
     const deletedIds = new Set<string>();
     let remoteExtMap: Record<string, Record<string, unknown>> = {};
 

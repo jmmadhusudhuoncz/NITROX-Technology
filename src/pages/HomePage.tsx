@@ -329,44 +329,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
         return [...ordered, ...extras];
       }
     }
-    return [
-      {
-        id: 'dept-1',
-        short_code: 'DEPT 01',
-        name: 'Programmers & SEO Division',
-        lead_name: 'Mr. Madhu Sudhuon Barman',
-        summary:
-          'Full-stack web platforms, Android apps, REST APIs, database engineering, technical SEO, and AI integration.',
-        core_capabilities: ['React & TypeScript', 'Supabase & PostgreSQL', 'Android & SEO'],
-      },
-      {
-        id: 'dept-2',
-        short_code: 'DEPT 02',
-        name: 'Creative, 3D, Game & UI/UX Division',
-        lead_name: 'Mr. Jibon Barman',
-        summary:
-          'Interactive 3D visualizations, game development, glassmorphism UI/UX design systems, and motion engineering.',
-        core_capabilities: ['3D & WebGL', 'Game Systems', 'UI/UX Design'],
-      },
-      {
-        id: 'dept-3',
-        short_code: 'DEPT 03',
-        name: 'Marketing & Graphic Design Division',
-        lead_name: 'Mr. Rocky Chondor Dash',
-        summary:
-          'Brand identity systems, high-impact visual design, digital marketing campaigns, and conversion assets.',
-        core_capabilities: ['Brand Identity', 'Graphic Design', 'Digital Growth'],
-      },
-      {
-        id: 'dept-4',
-        short_code: 'DEPT 04',
-        name: 'Project Management & Cybersecurity',
-        lead_name: 'MD Bayazid Bostame',
-        summary:
-          'Milestone governance, sprint coordination, application security audits, and verified client deliverable handoff.',
-        core_capabilities: ['Project Governance', 'Security & RLS', 'QA & Delivery'],
-      },
-    ];
+    return [];
   }, [liveDepartments, teamMembers]);
 
   const contactEmail = sanitizePublicAgencyEmail(settings.contact_email);

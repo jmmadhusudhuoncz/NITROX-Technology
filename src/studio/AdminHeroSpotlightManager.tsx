@@ -185,7 +185,7 @@ export function AdminHeroSpotlightManager({
     setLoading(false);
     if (res.error) {
       setFeedback({ type: 'err', msg: res.error });
-      setMembers(BASELINE_TEAM_MEMBERS);
+      setMembers([]);
       return;
     }
     const normalized = res.rows

@@ -13,6 +13,7 @@ import type {
 } from '../types/database';
 import { sanitizeImageSrc } from './svgSanitizer';
 import { unpackMemberExtendedProfile } from './memberProfile';
+import { isSupabaseConfigured } from '../lib/supabaseClient';
 
 /**
  * Primary top-level header navigation items:
@@ -1538,6 +1539,37 @@ export function normalizeTeamMemberRow(
         : typeof row.authorized_email === 'string'
         ? row.authorized_email
         : null,
+    portfolio_url:
+      unpacked.portfolio_url ||
+      socialLinks.portfolio ||
+      socialLinks.website ||
+      (typeof row.portfolio_url === 'string' && row.portfolio_url.trim()
+        ? row.portfolio_url.trim()
+        : null),
+    public_contact_email:
+      unpacked.public_contact_email ||
+      (typeof row.public_contact_email === 'string' && row.public_contact_email.trim()
+        ? row.public_contact_email.trim()
+        : null) ||
+      (unpacked.show_public_email && typeof socialLinks.email === 'string'
+        ? socialLinks.email.replace(/^mailto:/i, '').trim() || null
+        : null),
+    public_phone:
+      unpacked.public_phone ||
+      (typeof row.public_phone === 'string' && row.public_phone.trim()
+        ? row.public_phone.trim()
+        : null) ||
+      (typeof socialLinks.phone === 'string' && socialLinks.phone.trim()
+        ? socialLinks.phone.trim()
+        : null),
+    public_whatsapp:
+      unpacked.public_whatsapp ||
+      (typeof row.public_whatsapp === 'string' && row.public_whatsapp.trim()
+        ? row.public_whatsapp.trim()
+        : null) ||
+      (typeof socialLinks.whatsapp === 'string' && socialLinks.whatsapp.trim()
+        ? socialLinks.whatsapp.trim()
+        : null),
     linkedin_url: socialLinks.linkedin || null,
     github_url: socialLinks.github || null,
     social_links: socialLinks,
@@ -1708,15 +1740,28 @@ export function resolveTeamMemberAvatarUrl(
 }
 
 /**
- * Resolves the four-department agency Team roster for public display.
+ * Resolves the agency Team roster for public display.
+ * When live Supabase is configured (or allowBaselineFallback === false), Supabase is the single source of truth
+ * and empty/partial DB rosters NEVER silently resurrect BASELINE_TEAM_MEMBERS.
  */
-export function resolvePublicTeamDisplay(members: TeamMember[]): {
+export function resolvePublicTeamDisplay(
+  members: TeamMember[],
+  options?: { allowBaselineFallback?: boolean }
+): {
   publishedMembers: TeamMember[];
   showPendingSecondSlot: boolean;
 } {
+  const allowBaselineFallback = options?.allowBaselineFallback ?? !isSupabaseConfigured;
   const published = members
     .filter((m) => m.is_published)
     .sort((a, b) => a.display_order - b.display_order);
+
+  if (!allowBaselineFallback) {
+    return {
+      publishedMembers: published,
+      showPendingSecondSlot: false,
+    };
+  }
 
   if (published.length === 0) {
     return {

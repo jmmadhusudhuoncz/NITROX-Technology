@@ -82,6 +82,9 @@ export const OPTIONAL_UPGRADED_TABLES = new Set<string>([
   'team_member_experiences',
   'team_member_education',
   'team_member_social_links',
+  'asset_version_history',
+  'careers',
+  'faq_categories',
 ]);
 
 const schemaCapabilitiesState: Record<string, boolean> = {};
@@ -927,6 +930,18 @@ export function buildAdaptivePayloads(
       const packedProfile = packMemberExtendedProfileForStorage(clean);
       const socialLinksWithExt: Record<string, unknown> = {
         ...baseSocialLinks,
+        ...(typeof clean.portfolio_url === 'string' && clean.portfolio_url.trim()
+          ? { portfolio: clean.portfolio_url.trim(), website: clean.portfolio_url.trim() }
+          : {}),
+        ...(clean.show_public_email && typeof clean.public_contact_email === 'string' && clean.public_contact_email.trim()
+          ? { email: clean.public_contact_email.trim() }
+          : {}),
+        ...(typeof clean.public_phone === 'string' && clean.public_phone.trim()
+          ? { phone: clean.public_phone.trim() }
+          : {}),
+        ...(typeof clean.public_whatsapp === 'string' && clean.public_whatsapp.trim()
+          ? { whatsapp: clean.public_whatsapp.trim() }
+          : {}),
         ...(clean.spotlight_meta && typeof clean.spotlight_meta === 'object'
           ? { _spotlight: clean.spotlight_meta }
           : {}),
@@ -940,6 +955,10 @@ export function buildAdaptivePayloads(
           intro_video_url: clean.intro_video_url || null,
           admin_role_key: clean.admin_role_key || null,
           authorized_email: clean.authorized_email || null,
+          portfolio_url: clean.portfolio_url || null,
+          public_contact_email: clean.public_contact_email || null,
+          public_phone: clean.public_phone || null,
+          public_whatsapp: clean.public_whatsapp || null,
         },
       };
       const liveCorePayload: Record<string, unknown> = {
@@ -963,6 +982,10 @@ export function buildAdaptivePayloads(
         admin_role_key: clean.admin_role_key || null,
         authorized_email: clean.authorized_email || null,
         specialist_slug: clean.specialist_slug || null,
+        portfolio_url: clean.portfolio_url || null,
+        public_contact_email: clean.public_contact_email || null,
+        public_phone: clean.public_phone || null,
+        public_whatsapp: clean.public_whatsapp || null,
         short_intro: clean.short_intro || null,
         full_bio: clean.full_bio || null,
         member_status: clean.member_status || null,
@@ -1070,6 +1093,14 @@ export function buildAdaptivePayloads(
         department_role: clean.department_role ? String(clean.department_role) : null,
         tags: Array.isArray(clean.tags) ? clean.tags : [],
         used_in: Array.isArray(clean.used_in) ? clean.used_in : [],
+        asset_category: clean.asset_category ? String(clean.asset_category) : null,
+        aspect_ratio: clean.aspect_ratio ? String(clean.aspect_ratio) : null,
+        width_px: typeof clean.width_px === 'number' ? clean.width_px : null,
+        height_px: typeof clean.height_px === 'number' ? clean.height_px : null,
+        source_type: clean.source_type ? String(clean.source_type) : null,
+        ai_model: clean.ai_model ? String(clean.ai_model) : null,
+        ai_prompt: clean.ai_prompt ? String(clean.ai_prompt) : null,
+        version_number: typeof clean.version_number === 'number' ? clean.version_number : 1,
         is_deleted: Boolean(clean.is_deleted),
         deleted_at: clean.deleted_at || null,
         file_type: String(clean.file_type || 'image'),
@@ -1113,6 +1144,14 @@ export function buildAdaptivePayloads(
         mobile_media_url: mobileUrlVal,
         related_project_id: clean.related_project_id ? String(clean.related_project_id) : null,
         related_service_id: clean.related_service_id ? String(clean.related_service_id) : null,
+        asset_category: clean.asset_category ? String(clean.asset_category) : null,
+        aspect_ratio: clean.aspect_ratio ? String(clean.aspect_ratio) : null,
+        width_px: typeof clean.width_px === 'number' ? clean.width_px : null,
+        height_px: typeof clean.height_px === 'number' ? clean.height_px : null,
+        source_type: clean.source_type ? String(clean.source_type) : null,
+        ai_model: clean.ai_model ? String(clean.ai_model) : null,
+        ai_prompt: clean.ai_prompt ? String(clean.ai_prompt) : null,
+        version_number: typeof clean.version_number === 'number' ? clean.version_number : 1,
       };
       return { extendedPayload, liveCorePayload };
     }

@@ -24,7 +24,7 @@ import {
   SectionPendingPlaceholder,
   ServiceDetailSkeleton,
 } from '../components/NitroxSkeletons';
-import { sanitizeImageSrc } from '../utils/svgSanitizer';
+import { resolveServiceShowcaseMedia } from '../utils/websiteMediaCms';
 
 interface ServiceDetailPageProps {
   slug: string;
@@ -32,8 +32,9 @@ interface ServiceDetailPageProps {
 }
 
 export function ServiceDetailPage({ slug, onNavigate }: ServiceDetailPageProps) {
-  const { services, initialLoading, dataError, refreshBundle } = useSite();
-  const service = services.find((s) => s.slug === slug);
+  const { services, sectionMedia, initialLoading, dataError, refreshBundle } = useSite();
+  const serviceIdx = services.findIndex((s) => s.slug === slug);
+  const service = serviceIdx >= 0 ? services[serviceIdx] : undefined;
 
   const [selectedFeatures, setSelectedFeatures] = useState<string[]>([]);
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
@@ -94,7 +95,11 @@ export function ServiceDetailPage({ slug, onNavigate }: ServiceDetailPageProps) 
     );
   }
 
-  const coverImg = sanitizeImageSrc(service.cover_image);
+  const coverImg = resolveServiceShowcaseMedia(
+    service,
+    serviceIdx >= 0 ? serviceIdx : 0,
+    sectionMedia
+  );
 
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#050814] py-10 sm:py-16">

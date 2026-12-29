@@ -12,7 +12,13 @@ import { EllipticalTechOrbit } from '../components/EllipticalTechOrbit';
 import { SkillConstellation } from '../components/SkillConstellation';
 import { TechnologyIcon, resolveTechnologyIconMeta } from '../components/TechnologyIcon';
 import { CreativeArrowGraphic } from '../components/AgencyMotion';
-import { BASELINE_SKILLS } from '../data/baselineShowcase';
+import { useSectionLoadState } from '../hooks/useDelayedSkeleton';
+import {
+  SectionEmptyCard,
+  SectionErrorRetryCard,
+  SectionPendingPlaceholder,
+  ServiceGridSkeleton,
+} from '../components/NitroxSkeletons';
 
 interface SkillsPageProps {
   onNavigate?: (path: string) => void;
@@ -62,14 +68,16 @@ const STATUS_BADGE_COLORS: Record<string, { bg: string; border: string; text: st
 };
 
 export const SkillsPage: React.FC<SkillsPageProps> = ({ onNavigate }) => {
-  const { skills, skillCategories, orbitSettings } = useSite();
+  const {
+    skills,
+    skillCategories,
+    orbitSettings,
+    initialLoading,
+    dataError,
+    refreshBundle,
+  } = useSite();
   const [selectedCat, setSelectedCat] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-
-  const baselineLookup = useMemo(
-    () => new Map(BASELINE_SKILLS.map((b) => [b.name.toLowerCase(), b])),
-    []
-  );
 
   const publishedCategories = useMemo(
     () => skillCategories.filter((c) => c.is_published !== false),
@@ -80,6 +88,12 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ onNavigate }) => {
     () => skills.filter((s) => s.is_published !== false),
     [skills]
   );
+
+  const skillsLoadState = useSectionLoadState({
+    isLoading: initialLoading,
+    hasData: publishedSkills.length > 0,
+    error: dataError,
+  });
 
   const filteredSkills = useMemo(() => {
     return publishedSkills.filter((sk) => {
@@ -197,6 +211,38 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ onNavigate }) => {
           </div>
 
           {/* Cards Grid */}
+          {skillsLoadState === 'pending' ? (
+            <SectionPendingPlaceholder minHeightClass="min-h-[280px]" />
+          ) : skillsLoadState === 'skeleton' ? (
+            <ServiceGridSkeleton
+              columns={4}
+              count={8}
+              testId="nitrox-skeleton-skills"
+            />
+          ) : skillsLoadState === 'error' ? (
+            <SectionErrorRetryCard
+              title="Unable to load skills catalog"
+              message={dataError}
+              onRetry={() => void refreshBundle({ silent: false })}
+              variant="light"
+              testId="skills-error"
+            />
+          ) : skillsLoadState === 'empty' || filteredSkills.length === 0 ? (
+            <SectionEmptyCard
+              title={
+                publishedSkills.length === 0
+                  ? 'No published technologies or skills yet'
+                  : 'No skills match your filter'
+              }
+              description={
+                publishedSkills.length === 0
+                  ? 'Published tools and skills from the Admin Panel will appear here.'
+                  : 'Try clearing the search query or selecting another category.'
+              }
+              variant="light"
+              testId="skills-empty"
+            />
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredSkills.map((skill) => {
               const meta = resolveTechnologyIconMeta(
@@ -211,15 +257,12 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ onNavigate }) => {
               const badge =
                 STATUS_BADGE_COLORS[status] || STATUS_BADGE_COLORS['Actively Used'];
 
-              const baseMatch = baselineLookup.get(skill.name.toLowerCase());
-              const members =
-                Array.isArray(skill.assigned_members) && skill.assigned_members.length > 0
-                  ? skill.assigned_members
-                  : baseMatch?.assigned_members || ['Madhu', 'Jibon'];
-              const projects =
-                Array.isArray(skill.related_projects) && skill.related_projects.length > 0
-                  ? skill.related_projects
-                  : baseMatch?.related_projects || ['NITROX Technology Agency Platform'];
+              const members = Array.isArray(skill.assigned_members)
+                ? skill.assigned_members.filter(Boolean)
+                : [];
+              const relatedProjects = Array.isArray(skill.related_projects)
+                ? skill.related_projects.filter(Boolean)
+                : [];
 
               return (
                 <div
@@ -268,30 +311,37 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ onNavigate }) => {
                     </div>
                   </div>
 
-                  <div className="pt-3 mt-4 border-t border-[#050814]/8 space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] text-[#050814]/70">
-                      <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#050814]/60">
-                        <Users className="w-3 h-3 text-[#164BFF]" />
-                        Team:
-                      </span>
-                      <span className="text-xs font-semibold text-[#050814] truncate max-w-[160px]">
-                        {members.join(', ')}
-                      </span>
+                  {(members.length > 0 || relatedProjects.length > 0) && (
+                    <div className="pt-3 mt-4 border-t border-[#050814]/8 space-y-1.5">
+                      {members.length > 0 && (
+                        <div className="flex items-center justify-between text-[11px] text-[#050814]/70">
+                          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#050814]/60">
+                            <Users className="w-3 h-3 text-[#164BFF]" />
+                            Team:
+                          </span>
+                          <span className="text-xs font-semibold text-[#050814] truncate max-w-[160px]">
+                            {members.join(', ')}
+                          </span>
+                        </div>
+                      )}
+                      {relatedProjects.length > 0 && (
+                        <div className="flex items-center justify-between text-[11px] text-[#050814]/70">
+                          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#050814]/60">
+                            <FolderKanban className="w-3 h-3 text-[#164BFF]" />
+                            Used in:
+                          </span>
+                          <span className="text-[11px] text-[#050814]/80 truncate max-w-[160px]">
+                            {relatedProjects[0]}
+                          </span>
+                        </div>
+                      )}
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-[#050814]/70">
-                      <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#050814]/60">
-                        <FolderKanban className="w-3 h-3 text-[#164BFF]" />
-                        Used in:
-                      </span>
-                      <span className="text-[11px] text-[#050814]/80 truncate max-w-[160px]">
-                        {projects[0]}
-                      </span>
-                    </div>
-                  </div>
+                  )}
                 </div>
               );
             })}
           </div>
+          )}
         </section>
 
         {/* CTA to Development & Projects */}

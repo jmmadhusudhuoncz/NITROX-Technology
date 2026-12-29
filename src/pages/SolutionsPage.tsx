@@ -11,9 +11,17 @@ import {
   Layers,
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
+import { OptimizedImage } from '../components/OptimizedImage';
 import { TechnologyIcon } from '../components/TechnologyIcon';
 import { ScrollReveal } from '../components/ScrollReveal';
-import { BASELINE_SOLUTIONS } from '../data/baselineShowcase';
+import { resolveSectionSlotMedia } from '../utils/visualAssetAudit';
+import { useSectionLoadState } from '../hooks/useDelayedSkeleton';
+import {
+  SectionEmptyCard,
+  SectionErrorRetryCard,
+  SectionPendingPlaceholder,
+  ServiceGridSkeleton,
+} from '../components/NitroxSkeletons';
 
 interface SolutionsPageProps {
   onNavigate: (path: string) => void;
@@ -28,15 +36,24 @@ const SOLUTION_ICONS: Record<string, typeof Code2> = {
 };
 
 export function SolutionsPage({ onNavigate }: SolutionsPageProps) {
-  const { solutions } = useSite();
+  const { solutions, sectionMedia, initialLoading, dataError, refreshBundle } = useSite();
+  const heroSlotMedia = useMemo(
+    () => resolveSectionSlotMedia('why_nitrox', 'solutions_hero', sectionMedia),
+    [sectionMedia]
+  );
 
   const publishedSolutions = useMemo(() => {
-    const raw =
-      solutions && solutions.length > 0 ? solutions : BASELINE_SOLUTIONS;
+    const raw = Array.isArray(solutions) ? solutions : [];
     return raw
       .filter((s) => s.is_published)
       .sort((a, b) => a.display_order - b.display_order);
   }, [solutions]);
+
+  const solutionsLoadState = useSectionLoadState({
+    isLoading: initialLoading,
+    hasData: publishedSolutions.length > 0,
+    error: dataError,
+  });
 
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#050814] py-10 sm:py-16">
@@ -44,6 +61,14 @@ export function SolutionsPage({ onNavigate }: SolutionsPageProps) {
         {/* Royal Blue Hero */}
         <ScrollReveal>
           <section className="relative overflow-hidden rounded-[32px] bg-[#164BFF] text-white p-7 sm:p-11 space-y-5 shadow-[0_24px_65px_rgba(22, 75, 255,0.32)]">
+            {heroSlotMedia?.media_url && (
+              <OptimizedImage
+                src={heroSlotMedia.media_url}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-15"
+              />
+            )}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-24 -right-20 w-80 h-80 rounded-full bg-[#B7FF00]/22 blur-[110px]"
@@ -83,6 +108,30 @@ export function SolutionsPage({ onNavigate }: SolutionsPageProps) {
         </ScrollReveal>
 
         {/* Solutions Grid */}
+        {solutionsLoadState === 'pending' ? (
+          <SectionPendingPlaceholder minHeightClass="min-h-[320px]" />
+        ) : solutionsLoadState === 'skeleton' ? (
+          <ServiceGridSkeleton
+            columns={3}
+            count={4}
+            testId="nitrox-skeleton-solutions"
+          />
+        ) : solutionsLoadState === 'error' ? (
+          <SectionErrorRetryCard
+            title="Unable to load solution packages"
+            message={dataError}
+            onRetry={() => void refreshBundle({ silent: false })}
+            variant="light"
+            testId="solutions-error"
+          />
+        ) : solutionsLoadState === 'empty' ? (
+          <SectionEmptyCard
+            title="No published business solutions yet"
+            description="Published turnkey solution packages will appear here once added in the Admin Panel."
+            variant="light"
+            testId="solutions-empty"
+          />
+        ) : (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {publishedSolutions.map((sol, idx) => {
             const Icon = SOLUTION_ICONS[sol.icon_name] || Layers;
@@ -175,6 +224,7 @@ export function SolutionsPage({ onNavigate }: SolutionsPageProps) {
             );
           })}
         </section>
+        )}
       </div>
     </div>
   );

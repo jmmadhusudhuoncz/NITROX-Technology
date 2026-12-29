@@ -18,7 +18,7 @@ import { OptimizedVideo } from './OptimizedVideo';
 import { TechnologyIcon } from './TechnologyIcon';
 import { ScrollReveal } from './ScrollReveal';
 import { useLanguage } from '../context/LanguageContext';
-import { sanitizeImageSrc } from '../utils/svgSanitizer';
+import { resolveUniqueProjectMediaUrl } from '../utils/visualAssetAudit';
 import {
   computeAsymmetricProjectCardLayout,
   filterPublicProjectsByCategory,
@@ -53,6 +53,7 @@ interface HomeProjectsBentoProps {
 export function HomeProjectsBento({
   projects,
   projectCategories = [],
+  sectionMedia = [],
   headingTitle,
   isCustomTitle = false,
   headingSubtitle,
@@ -89,16 +90,9 @@ export function HomeProjectsBento({
     [projects, effectiveCategory, projectCategories]
   );
 
-  const getProjectCover = (project: Project): string | null => {
-    const direct = sanitizeImageSrc(project.cover_image);
-    if (direct) return direct;
-    const poster = sanitizeImageSrc(project.video_poster_url);
-    if (poster) return poster;
-    const galleryFirst = Array.isArray(project.gallery_images)
-      ? sanitizeImageSrc(project.gallery_images[0])
-      : null;
-    if (galleryFirst) return galleryFirst;
-    return null;
+  const getProjectCover = (project: Project, index: number): string | null => {
+    const resolved = resolveUniqueProjectMediaUrl(project, index, sectionMedia);
+    return resolved || null;
   };
 
   const getDirectVideoUrl = (project: Project): string | null => {
@@ -236,7 +230,7 @@ export function HomeProjectsBento({
         >
           {filteredProjects.map((project, idx) => {
             const layout = computeAsymmetricProjectCardLayout(idx, filteredProjects.length);
-            const coverUrl = getProjectCover(project);
+            const coverUrl = getProjectCover(project, idx);
             const videoUrl = getDirectVideoUrl(project);
             const isPlayingVideo = activeVideoProjectId === project.id && Boolean(videoUrl);
             const categoryLabel = resolveProjectCategoryLabel(project, projectCategories);

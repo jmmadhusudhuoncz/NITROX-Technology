@@ -18,6 +18,7 @@ import type {
 import { isAuthorizedDepartmentMediaPath } from './agencyUpgrade';
 import { isRemovedDemoAssetPath } from './storageHelper';
 import { sanitizeImageSrc } from './svgSanitizer';
+import { resolveUniqueServiceMediaUrl } from './visualAssetAudit';
 
 export interface WebsiteSectionDefinition {
   key: WebsiteMediaSectionKey;
@@ -367,31 +368,21 @@ export function resolveRobotShowcaseMediaUrl(
 }
 
 /**
- * Resolves the photo URL for a service card:
+ * Resolves the photo URL for a service card without repeating one image cyclically across cards:
  * 1) Explicit `service.cover_image` (if user uploaded directly on Service record),
- * 2) Published `our_services` CMS media slot matching `service_${idx + 1}` or index,
- * 3) Empty string so components render a clean neutral placeholder without demo media.
+ * 2) Published `our_services` CMS media slot matching related_service_id, slug, or index,
+ * 3) Empty string so components render a clean neutral placeholder without repeating unrelated covers.
  */
 export function resolveServiceShowcaseMedia(
-  service: Pick<Service, 'cover_image' | 'name'>,
+  service: Pick<Service, 'cover_image' | 'name'> & Partial<Pick<Service, 'id' | 'slug'>>,
   index: number,
   sectionMediaList: WebsiteSectionMedia[] | null | undefined
 ): string {
-  const direct = sanitizeImageSrc(service.cover_image);
-  if (direct && !isRemovedDemoAssetPath(direct)) return direct;
+  const uniqueResolved = resolveUniqueServiceMediaUrl(service, index, sectionMediaList);
+  if (uniqueResolved) return uniqueResolved;
 
-  const cmsServicesMedia = resolvePublishedSectionMediaList('our_services', sectionMediaList).filter(
-    (m) => m.media_type === 'image'
-  );
-  if (cmsServicesMedia.length > 0) {
-    const slotMatch = cmsServicesMedia.find((m) => m.slot_key === `service_${index + 1}`);
-    const picked = slotMatch || cmsServicesMedia[index % cmsServicesMedia.length];
-    const safe = sanitizeImageSrc(picked?.media_url);
-    if (safe && !isRemovedDemoAssetPath(safe)) return safe;
-  }
-
-  if (FALLBACK_SERVICE_PHOTOS.length > 0) {
-    return FALLBACK_SERVICE_PHOTOS[index % FALLBACK_SERVICE_PHOTOS.length];
+  if (FALLBACK_SERVICE_PHOTOS.length > 0 && index < FALLBACK_SERVICE_PHOTOS.length) {
+    return FALLBACK_SERVICE_PHOTOS[index];
   }
   return '';
 }

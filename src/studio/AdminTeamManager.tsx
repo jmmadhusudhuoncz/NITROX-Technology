@@ -142,6 +142,10 @@ interface TeamFormState {
   projectSlugsText: string;
   admin_role_key: StudioAdminRole;
   authorized_email: string;
+  portfolio_url: string;
+  public_contact_email: string;
+  public_phone: string;
+  public_whatsapp: string;
   show_public_email: boolean;
   section_visibility: TeamMemberSectionVisibility;
   skill_items: TeamMemberSkillItem[];
@@ -280,6 +284,10 @@ function createEmptyForm(nextOrder: number): TeamFormState {
     projectSlugsText: '',
     admin_role_key: 'super_admin',
     authorized_email: '',
+    portfolio_url: '',
+    public_contact_email: '',
+    public_phone: '',
+    public_whatsapp: '',
     show_public_email: false,
     section_visibility: { ...DEFAULT_MEMBER_SECTION_VISIBILITY },
     skill_items: [],
@@ -356,6 +364,18 @@ function formStateFromMember(member: TeamMember): TeamFormState {
     projectSlugsText: (member.project_slugs || []).join(', '),
     admin_role_key: normalizeStudioAdminRole(member.admin_role_key) || 'creative_admin',
     authorized_email: member.authorized_email || '',
+    portfolio_url:
+      member.portfolio_url ||
+      member.social_links?.portfolio ||
+      member.social_links?.website ||
+      '',
+    public_contact_email:
+      member.public_contact_email ||
+      (member.show_public_email && member.social_links?.email
+        ? member.social_links.email.replace(/^mailto:/i, '').trim()
+        : ''),
+    public_phone: member.public_phone || member.social_links?.phone || '',
+    public_whatsapp: member.public_whatsapp || member.social_links?.whatsapp || '',
     show_public_email: Boolean(member.show_public_email),
     section_visibility: {
       ...DEFAULT_MEMBER_SECTION_VISIBILITY,
@@ -472,6 +492,50 @@ function buildDraftMemberFromForm(form: TeamFormState): TeamMember {
     }
   }
 
+  const cleanPortfolioUrl = form.portfolio_url.trim()
+    ? sanitizeSafeUrl(form.portfolio_url.trim(), '') || ''
+    : '';
+  const cleanPublicEmail = form.public_contact_email.trim();
+  const cleanPublicPhone = form.public_phone.trim();
+  const cleanPublicWhatsapp = form.public_whatsapp.trim();
+
+  if (cleanPortfolioUrl) {
+    social_links.portfolio = cleanPortfolioUrl;
+    social_links.website = cleanPortfolioUrl;
+    if (!normalizedSocialItems.some((item) => item.platform === 'portfolio')) {
+      normalizedSocialItems.push({
+        id: nextLocalId('social-portfolio'),
+        platform: 'portfolio',
+        label: 'Portfolio',
+        url: cleanPortfolioUrl,
+        is_public: true,
+        display_order: normalizedSocialItems.length + 1,
+      });
+    }
+  }
+  if (form.show_public_email && cleanPublicEmail) {
+    const mailHref = cleanPublicEmail.startsWith('mailto:')
+      ? cleanPublicEmail
+      : `mailto:${cleanPublicEmail}`;
+    social_links.email = mailHref;
+    if (!normalizedSocialItems.some((item) => item.platform === 'email')) {
+      normalizedSocialItems.push({
+        id: nextLocalId('social-email'),
+        platform: 'email',
+        label: 'Email',
+        url: mailHref,
+        is_public: true,
+        display_order: normalizedSocialItems.length + 1,
+      });
+    }
+  }
+  if (cleanPublicPhone) {
+    social_links.phone = cleanPublicPhone;
+  }
+  if (cleanPublicWhatsapp) {
+    social_links.whatsapp = cleanPublicWhatsapp;
+  }
+
   social_links._avatar_adjust = {
     zoom: Number(form.avatar_adjust.zoom.toFixed(2)),
     offset_x: Math.round(form.avatar_adjust.offset_x),
@@ -518,6 +582,10 @@ function buildDraftMemberFromForm(form: TeamFormState): TeamMember {
     areas_of_interest: splitLinesOrCommas(form.areasOfInterestText),
     section_visibility: form.section_visibility,
     show_public_email: form.show_public_email,
+    portfolio_url: cleanPortfolioUrl || null,
+    public_contact_email: cleanPublicEmail || null,
+    public_phone: cleanPublicPhone || null,
+    public_whatsapp: cleanPublicWhatsapp || null,
     skill_items: normalizedSkills,
     project_associations: normalizedProjects,
     experiences: normalizedExperiences,
@@ -601,7 +669,7 @@ export function AdminTeamManager({ onChanged, userRole }: AdminTeamManagerProps)
 
     if (teamResult.error) {
       setFeedback({ type: 'err', msg: teamResult.error });
-      setMembers(BASELINE_TEAM_MEMBERS);
+      setMembers([]);
     } else {
       const normalized = teamResult.rows.map((row, idx) =>
         normalizeTeamMemberRow(row, idx)
@@ -820,6 +888,10 @@ export function AdminTeamManager({ onChanged, userRole }: AdminTeamManagerProps)
       project_slugs: draft.project_slugs,
       admin_role_key: draft.admin_role_key,
       authorized_email: draft.authorized_email || null,
+      portfolio_url: draft.portfolio_url || null,
+      public_contact_email: draft.public_contact_email || null,
+      public_phone: draft.public_phone || null,
+      public_whatsapp: draft.public_whatsapp || null,
       specialist_slug: derivedSlug,
       social_links: draft.social_links,
       skill_items: draft.skill_items,
@@ -1021,6 +1093,9 @@ export function AdminTeamManager({ onChanged, userRole }: AdminTeamManagerProps)
     if (!res.success) {
       setFeedback({ type: 'err', msg: res.error || 'Could not delete team member.' });
       return;
+    }
+    if (editing?.id === member.id) {
+      setEditing(null);
     }
     try {
       const allSecMedia = await fetchAllWebsiteSectionMediaAdmin(false);
@@ -1474,8 +1549,71 @@ export function AdminTeamManager({ onChanged, userRole }: AdminTeamManagerProps)
                     />
                   </div>
 
-                  <div className="flex items-end gap-4">
-                    <label className="inline-flex items-center gap-2 text-xs text-white cursor-pointer py-2">
+                  <div>
+                    <label className="block text-xs font-mono text-[#B8C2CC] mb-1">
+                      Portfolio Website URL (Optional)
+                    </label>
+                    <input
+                      type="url"
+                      value={editing.portfolio_url}
+                      onChange={(e) =>
+                        setEditing({ ...editing, portfolio_url: e.target.value })
+                      }
+                      placeholder="https://portfolio.example.com"
+                      className="w-full px-3.5 py-2 bg-[#080D12] border border-white/15 rounded-lg text-xs text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-mono text-[#B8C2CC] mb-1">
+                      Public Contact Email (Shown Only When Enabled)
+                    </label>
+                    <input
+                      type="email"
+                      value={editing.public_contact_email}
+                      onChange={(e) =>
+                        setEditing({
+                          ...editing,
+                          public_contact_email: e.target.value,
+                        })
+                      }
+                      placeholder="contact@example.com"
+                      className="w-full px-3.5 py-2 bg-[#080D12] border border-white/15 rounded-lg text-xs text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-mono text-[#B8C2CC] mb-1">
+                      Public Contact Phone (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={editing.public_phone}
+                      onChange={(e) =>
+                        setEditing({ ...editing, public_phone: e.target.value })
+                      }
+                      placeholder="+880..."
+                      className="w-full px-3.5 py-2 bg-[#080D12] border border-white/15 rounded-lg text-xs text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-mono text-[#B8C2CC] mb-1">
+                      Public WhatsApp (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={editing.public_whatsapp}
+                      onChange={(e) =>
+                        setEditing({ ...editing, public_whatsapp: e.target.value })
+                      }
+                      placeholder="+880... or https://wa.me/..."
+                      className="w-full px-3.5 py-2 bg-[#080D12] border border-white/15 rounded-lg text-xs text-white"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2 flex flex-wrap items-center gap-6">
+                    <label className="inline-flex items-center gap-2 text-xs text-white cursor-pointer py-1.5">
                       <input
                         type="checkbox"
                         checked={editing.is_published}
@@ -1487,6 +1625,20 @@ export function AdminTeamManager({ onChanged, userRole }: AdminTeamManagerProps)
                       <span className="font-semibold">
                         Published publicly (Team card &amp; /team/{editing.specialist_slug || 'slug'})
                       </span>
+                    </label>
+                    <label className="inline-flex items-center gap-2 text-xs text-[#B8C2CC] cursor-pointer py-1.5">
+                      <input
+                        type="checkbox"
+                        checked={editing.show_public_email}
+                        onChange={(e) =>
+                          setEditing({
+                            ...editing,
+                            show_public_email: e.target.checked,
+                          })
+                        }
+                        className="accent-[#B7FF00] w-4 h-4"
+                      />
+                      <span>Display Public Contact Email on Profile</span>
                     </label>
                   </div>
 
@@ -2844,6 +2996,29 @@ export function AdminTeamManager({ onChanged, userRole }: AdminTeamManagerProps)
               ) : (
                 <SectionPendingPlaceholder minHeightClass="min-h-[240px]" />
               )
+            ) : members.length === 0 ? (
+              <div className="p-8 text-center space-y-3">
+                <p className="text-sm font-semibold text-white">
+                  No team specialists in Supabase yet
+                </p>
+                <p className="text-xs text-[#9AA7B4] max-w-md mx-auto">
+                  Add your first specialist using the &ldquo;+ Add Team Specialist&rdquo; button above to publish them to Home, Our Teams, and their dedicated profile page.
+                </p>
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFeedback(null);
+                      setEditTab('basic');
+                      setEditing(createEmptyForm(1));
+                    }}
+                    className="px-4 py-2 rounded-lg bg-[#B7FF00] hover:bg-[#C8FF33] text-[#080D12] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add First Team Specialist</span>
+                  </button>
+                </div>
+              </div>
             ) : (
               <div className="divide-y divide-white/8">
                 {members.map((member, idx) => {

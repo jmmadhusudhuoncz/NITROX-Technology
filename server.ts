@@ -7,6 +7,7 @@ import http from 'node:http';
 import path from 'node:path';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { GoogleGenAI } from '@google/genai';
 import {
   type GuestRequestType,
   type RequestWorkflowStatus,
@@ -72,6 +73,39 @@ const RESEND_API_KEY = (process.env.RESEND_API_KEY || '').trim();
 const EMAIL_FROM_ADDRESS = (process.env.EMAIL_FROM_ADDRESS || '').trim();
 const ADMIN_NOTIFICATION_EMAIL = (process.env.ADMIN_NOTIFICATION_EMAIL || '').trim();
 const PUBLIC_SITE_URL = (process.env.PUBLIC_SITE_URL || process.env.APP_URL || '').trim();
+
+const RAW_GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
+const IS_GEMINI_VISUAL_CONFIGURED = Boolean(
+  RAW_GEMINI_API_KEY && RAW_GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'
+);
+const geminiVisualAi = IS_GEMINI_VISUAL_CONFIGURED
+  ? new GoogleGenAI({
+      apiKey: RAW_GEMINI_API_KEY,
+      httpOptions: {
+        timeout: 180_000,
+        headers: { 'User-Agent': 'aistudio-build' },
+      },
+    })
+  : null;
+
+const ALLOWED_AI_VISUAL_MODELS = new Set([
+  'gemini-nano-banana-3',
+  'gemini-3.1-flash-lite-image',
+  'gemini-3-pro-image',
+]);
+
+const ALLOWED_AI_ASPECT_RATIOS = new Set([
+  '1:1',
+  '2:3',
+  '3:2',
+  '3:4',
+  '4:3',
+  '4:5',
+  '5:4',
+  '9:16',
+  '16:9',
+  '21:9',
+]);
 
 const ALLOWED_OUTBOUND_HOSTS = new Set(['api.resend.com']);
 
@@ -679,6 +713,20 @@ async function requireAdminMiddleware(req: Request, res: Response, next: NextFun
   }
 }
 
+function requireSuperAdminMiddleware(req: Request, res: Response, next: NextFunction) {
+  void requireAdminMiddleware(req, res, () => {
+    const adminUser = (req as Request & { adminUser?: { id: string; email?: string; role: string } }).adminUser;
+    if (!adminUser || adminUser.role !== 'super_admin') {
+      res.status(403).json({
+        ok: false,
+        error: 'Super Admin access is required for AI Visual Asset Studio.',
+      });
+      return;
+    }
+    next();
+  });
+}
+
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
@@ -711,8 +759,9 @@ async function startServer() {
     next();
   });
 
-  // Upload endpoint gets 15mb JSON allowance (for base64 up to 10MB raw); all other routes 1mb
+  // Upload and AI image-edit endpoints get expanded JSON limits; all other routes 1mb
   app.use('/api/guest/upload', express.json({ limit: '15mb' }));
+  app.use('/api/admin/ai/generate-visual', express.json({ limit: '12mb' }));
   app.use('/api', express.json({ limit: '1mb' }));
 
   // =========================================================================
@@ -2391,6 +2440,210 @@ async function startServer() {
       return;
     }
     res.status(200).json({ ok: true, ...calc });
+  });
+
+  // =========================================================================
+  // SUPER ADMIN AI VISUAL STUDIO ROUTES (SERVER-SIDE ONLY)
+  // =========================================================================
+  app.get('/api/admin/ai/status', requireSuperAdminMiddleware, (_req: Request, res: Response) => {
+    res.status(200).json({
+      ok: true,
+      configured: IS_GEMINI_VISUAL_CONFIGURED && Boolean(geminiVisualAi),
+      models: Array.from(ALLOWED_AI_VISUAL_MODELS),
+      aspectRatios: Array.from(ALLOWED_AI_ASPECT_RATIOS),
+    });
+  });
+
+  app.post('/api/admin/ai/generate-visual', requireSuperAdminMiddleware, async (req: Request, res: Response) => {
+    const adminUser = (req as Request & { adminUser?: { id: string; email?: string; role: string } }).adminUser;
+    const rateKey = `ai_visual:${adminUser?.id || getClientIp(req)}`;
+    if (!checkRateLimit(rateKey, 12, 60_000)) {
+      res.status(429).json({
+        ok: false,
+        errorCode: 'RATE_LIMITED',
+        manualUploadRecommended: true,
+        error: 'Rate limit reached (12 visuals/minute). Please wait briefly or upload an asset manually.',
+      });
+      return;
+    }
+
+    if (!geminiVisualAi || !IS_GEMINI_VISUAL_CONFIGURED) {
+      res.status(503).json({
+        ok: false,
+        errorCode: 'GEMINI_NOT_CONFIGURED',
+        manualUploadRecommended: true,
+        error:
+          'AI visual generation is inactive because GEMINI_API_KEY is not configured on the server. Use Manual Upload below or configure a paid Gemini key in server environment settings.',
+      });
+      return;
+    }
+
+    const body = (req.body || {}) as {
+      model?: unknown;
+      prompt?: unknown;
+      aspectRatio?: unknown;
+      imageSize?: unknown;
+      sourceImage?: { mimeType?: unknown; base64Data?: unknown } | null;
+    };
+
+    const requestedModel =
+      typeof body.model === 'string' && ALLOWED_AI_VISUAL_MODELS.has(body.model.trim())
+        ? body.model.trim()
+        : 'gemini-nano-banana-3';
+
+    const promptText =
+      typeof body.prompt === 'string' ? body.prompt.trim().slice(0, 2000) : '';
+    if (promptText.length < 10) {
+      res.status(400).json({
+        ok: false,
+        errorCode: 'INVALID_PROMPT',
+        error: 'Please enter a descriptive visual prompt (at least 10 characters).',
+      });
+      return;
+    }
+
+    const aspectRatio =
+      typeof body.aspectRatio === 'string' && ALLOWED_AI_ASPECT_RATIOS.has(body.aspectRatio.trim())
+        ? body.aspectRatio.trim()
+        : '16:9';
+
+    const imageSize =
+      (requestedModel === 'gemini-nano-banana-3' || requestedModel === 'gemini-3-pro-image') &&
+      typeof body.imageSize === 'string' &&
+      (body.imageSize === '1K' || body.imageSize === '2K')
+        ? body.imageSize
+        : undefined;
+
+    let interactionInput:
+      | string
+      | Array<
+          | { type: 'image'; data: string; mime_type: string }
+          | { type: 'text'; text: string }
+        > = promptText;
+
+    if (body.sourceImage && typeof body.sourceImage === 'object') {
+      const mimeType =
+        typeof body.sourceImage.mimeType === 'string' ? body.sourceImage.mimeType.trim().toLowerCase() : '';
+      const rawBase64 =
+        typeof body.sourceImage.base64Data === 'string'
+          ? body.sourceImage.base64Data.replace(/^data:[^;]+;base64,/, '').trim()
+          : '';
+      const allowedMimes = new Set(['image/png', 'image/jpeg', 'image/webp']);
+      if (!allowedMimes.has(mimeType) || !rawBase64 || rawBase64.length > 10_500_000) {
+        res.status(400).json({
+          ok: false,
+          errorCode: 'INVALID_SOURCE_IMAGE',
+          error: 'Source image for editing must be PNG, JPEG, or WebP under 8 MB.',
+        });
+        return;
+      }
+      interactionInput = [
+        { type: 'image', data: rawBase64, mime_type: mimeType },
+        { type: 'text', text: promptText },
+      ];
+    }
+
+    try {
+      const responseFormat: {
+        type: 'image';
+        aspect_ratio: string;
+        image_size?: string;
+      } = {
+        type: 'image',
+        aspect_ratio: aspectRatio,
+      };
+      if (imageSize) {
+        responseFormat.image_size = imageSize;
+      }
+
+      const interaction = await geminiVisualAi.interactions.create({
+        model: requestedModel,
+        input: interactionInput,
+        response_format: responseFormat as unknown as { type: 'image' },
+        store: false,
+      });
+
+      const directImg = (
+        interaction as {
+          output_image?: { data?: string; mime_type?: string };
+          steps?: Array<{
+            type?: string;
+            content?: Array<{ type?: string; data?: string; mime_type?: string }>;
+          }>;
+        }
+      ).output_image;
+
+      let generatedData = directImg?.data || '';
+      let generatedMime = directImg?.mime_type || 'image/png';
+
+      if (!generatedData && Array.isArray((interaction as { steps?: unknown[] }).steps)) {
+        const steps = (
+          interaction as {
+            steps?: Array<{
+              type?: string;
+              content?: Array<{ type?: string; data?: string; mime_type?: string }>;
+            }>;
+          }
+        ).steps!;
+        for (const step of steps) {
+          if (step.type === 'model_output') {
+            for (const block of step.content || []) {
+              if (block.type === 'image' && block.data) {
+                generatedData = block.data;
+                generatedMime = block.mime_type || 'image/png';
+                break;
+              }
+            }
+          }
+          if (generatedData) break;
+        }
+      }
+
+      if (!generatedData) {
+        res.status(502).json({
+          ok: false,
+          errorCode: 'EMPTY_GENERATION_OUTPUT',
+          manualUploadRecommended: true,
+          error:
+            'The AI model completed without returning image bytes. Try adjusting the prompt or upload a visual manually.',
+        });
+        return;
+      }
+
+      res.status(200).json({
+        ok: true,
+        modelUsed: requestedModel,
+        aspectRatio,
+        mimeType: generatedMime,
+        base64Data: generatedData,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'AI visual generation failed.';
+      const lower = msg.toLowerCase();
+      const isQuota =
+        lower.includes('429') || lower.includes('quota') || lower.includes('resource_exhausted');
+      const isPermission =
+        lower.includes('401') ||
+        lower.includes('403') ||
+        lower.includes('permission') ||
+        lower.includes('api key') ||
+        lower.includes('billing');
+
+      res.status(isQuota ? 429 : isPermission ? 402 : 502).json({
+        ok: false,
+        errorCode: isQuota
+          ? 'QUOTA_EXCEEDED'
+          : isPermission
+          ? 'PAID_KEY_OR_PERMISSION_REQUIRED'
+          : 'AI_GENERATION_FAILED',
+        manualUploadRecommended: true,
+        error: isQuota
+          ? 'AI image generation quota reached. Use Manual Upload or retry later.'
+          : isPermission
+          ? 'Paid Gemini API access is required for this model on your key. You can upload an image manually or configure a paid key.'
+          : 'AI visual generation could not complete right now. Use Manual Upload below.',
+      });
+    }
   });
 
   app.use('/api', (_req, res) => {

@@ -431,6 +431,37 @@ export function resolveMemberSocialLinksForDisplay(
         display_order: item.display_order || i + 1,
       });
     }
+    if (
+      member.portfolio_url &&
+      !resolved.some((r) => r.platform === 'portfolio')
+    ) {
+      const safePort = sanitizeSafeUrl(member.portfolio_url, '');
+      if (safePort && safePort !== '#') {
+        resolved.push({
+          id: 'social-portfolio',
+          platform: 'portfolio',
+          label: DEFAULT_PLATFORM_LABELS.portfolio,
+          url: safePort,
+          display_order: resolved.length + 1,
+        });
+      }
+    }
+    if (
+      member.show_public_email === true &&
+      member.public_contact_email &&
+      !resolved.some((r) => r.platform === 'email')
+    ) {
+      const safeMail = normalizeEmailToMailto(member.public_contact_email);
+      if (safeMail) {
+        resolved.push({
+          id: 'social-email',
+          platform: 'email',
+          label: DEFAULT_PLATFORM_LABELS.email,
+          url: safeMail,
+          display_order: resolved.length + 1,
+        });
+      }
+    }
     return resolved;
   }
 
@@ -444,12 +475,13 @@ export function resolveMemberSocialLinksForDisplay(
     { platform: 'youtube', rawUrl: sl.youtube },
     { platform: 'behance', rawUrl: sl.behance },
     { platform: 'dribbble', rawUrl: sl.dribbble },
-    { platform: 'portfolio', rawUrl: sl.portfolio || sl.website },
+    { platform: 'portfolio', rawUrl: member.portfolio_url || sl.portfolio || sl.website },
   ];
 
   // Never leak authorized_email unless explicitly enabled or set as public social email
   if (member.show_public_email === true) {
     const publicEmail =
+      (typeof member.public_contact_email === 'string' && member.public_contact_email.trim()) ||
       (typeof sl.email === 'string' && sl.email.trim()) ||
       (typeof member.email === 'string' &&
         member.email.trim() &&
@@ -487,6 +519,10 @@ export function packMemberExtendedProfileForStorage(
 ): Record<string, unknown> {
   return {
     specialist_slug: member.specialist_slug || null,
+    portfolio_url: member.portfolio_url || null,
+    public_contact_email: member.public_contact_email || null,
+    public_phone: member.public_phone || null,
+    public_whatsapp: member.public_whatsapp || null,
     short_intro: member.short_intro || null,
     full_bio: member.full_bio || null,
     member_status: member.member_status || null,
@@ -579,6 +615,17 @@ export function unpackMemberExtendedProfile(
 
   return {
     specialist_slug: pickString('specialist_slug'),
+    portfolio_url:
+      pickString('portfolio_url') ||
+      (typeof sl.portfolio === 'string' && sl.portfolio.trim() ? sl.portfolio.trim() : null) ||
+      (typeof sl.website === 'string' && sl.website.trim() ? sl.website.trim() : null),
+    public_contact_email: pickString('public_contact_email'),
+    public_phone:
+      pickString('public_phone') ||
+      (typeof sl.phone === 'string' && sl.phone.trim() ? sl.phone.trim() : null),
+    public_whatsapp:
+      pickString('public_whatsapp') ||
+      (typeof sl.whatsapp === 'string' && sl.whatsapp.trim() ? sl.whatsapp.trim() : null),
     short_intro: pickString('short_intro'),
     full_bio: pickString('full_bio'),
     member_status: pickString('member_status'),

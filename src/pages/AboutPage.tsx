@@ -28,13 +28,14 @@ import {
   nitroxCover,
   BASELINE_DEVELOPMENT_STEPS,
 } from '../data/baselineShowcase';
+import { SectionEmptyCard } from '../components/NitroxSkeletons';
 
 interface AboutPageProps {
   onNavigate: (path: string) => void;
 }
 
 export function AboutPage({ onNavigate }: AboutPageProps) {
-  const { settings, departments, sectionMedia } = useSite();
+  const { settings, departments, sectionMedia, initialLoading } = useSite();
   const isMobileViewport = useIsMobileViewport();
   const aboutHeroMedia = resolvePrimarySectionMedia('about_agency', sectionMedia);
   const aboutHeroMediaUrl = resolveSectionMediaUrlForViewport(aboutHeroMedia, isMobileViewport);
@@ -312,6 +313,14 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
             ))}
           </div>
 
+          {departments.length === 0 && !initialLoading ? (
+            <SectionEmptyCard
+              title="No agency departments published yet"
+              description="Departments configured in the Admin Panel will appear here."
+              variant="light"
+              testId="about-departments-empty"
+            />
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
             {departments.map((dept, idx) => (
               <ScrollReveal key={dept.id} delayMs={idx * 75}>
@@ -346,6 +355,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
               </ScrollReveal>
             ))}
           </div>
+          )}
         </section>
 
         {/* 4. PILLAR 5: WHY CHOOSE US — DEEP BLACK & ROYAL BLUE BLOCK */}

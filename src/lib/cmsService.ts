@@ -148,6 +148,10 @@ import {
   isMediaUrlReferencedElsewhere,
   type UsageLookupSources,
 } from '../utils/websiteMediaCms';
+import {
+  appendAssetVersionHistory,
+  type AssetVersionHistoryEntry,
+} from '../utils/visualAssetAudit';
 import { normalizeOrderStatusPair } from '../utils/adminRbac';
 import {
   DEFAULT_HERO_SPOTLIGHT_SETTINGS,
@@ -1010,44 +1014,60 @@ export async function fetchPublicBundle(): Promise<PublicBundle> {
     pages: [],
     pageSections: [],
     serviceCategories: [],
-    services: applyRemoteOverlaysAndDeletes('services', BASELINE_SERVICES, undefined, undefined, normalizeServiceRow),
-    solutions: applyRemoteOverlaysAndDeletes('agency_solutions', BASELINE_SOLUTIONS, undefined, undefined, normalizeSolutionRow),
-    departments: BASELINE_DEPARTMENTS,
+    services: !isSupabaseConfigured
+      ? applyRemoteOverlaysAndDeletes('services', BASELINE_SERVICES, undefined, undefined, normalizeServiceRow)
+      : [],
+    solutions: !isSupabaseConfigured
+      ? applyRemoteOverlaysAndDeletes('agency_solutions', BASELINE_SOLUTIONS, undefined, undefined, normalizeSolutionRow)
+      : [],
+    departments: !isSupabaseConfigured ? BASELINE_DEPARTMENTS : [],
     projectCategories: [],
-    projects: applyRemoteOverlaysAndDeletes('projects', BASELINE_PROJECTS, undefined, undefined, normalizeProjectRow),
-    caseStudies: applyRemoteOverlaysAndDeletes('case_studies', BASELINE_CASE_STUDIES, undefined, undefined, normalizeCaseStudyRow),
+    projects: !isSupabaseConfigured
+      ? applyRemoteOverlaysAndDeletes('projects', BASELINE_PROJECTS, undefined, undefined, normalizeProjectRow)
+      : [],
+    caseStudies: !isSupabaseConfigured
+      ? applyRemoteOverlaysAndDeletes('case_studies', BASELINE_CASE_STUDIES, undefined, undefined, normalizeCaseStudyRow)
+      : [],
     appReleases: [],
-    teamMembers: applyRemoteOverlaysAndDeletes('team_members', BASELINE_TEAM_MEMBERS, undefined, undefined, normalizeTeamMemberRow),
+    teamMembers: !isSupabaseConfigured
+      ? applyRemoteOverlaysAndDeletes('team_members', BASELINE_TEAM_MEMBERS, undefined, undefined, normalizeTeamMemberRow)
+      : [],
     testimonials: applyRemoteOverlaysAndDeletes('testimonials', [], undefined, undefined, normalizeTestimonialRow),
     faqCategories: [],
-    faqs: applyRemoteOverlaysAndDeletes('faqs', BASELINE_FAQS),
+    faqs: !isSupabaseConfigured ? applyRemoteOverlaysAndDeletes('faqs', BASELINE_FAQS) : [],
     jobOpenings: [],
     pricingPlans: [],
-    skillCategories: applyRemoteOverlaysAndDeletes('skill_categories', BASELINE_SKILL_CATEGORIES),
-    skills: applyRemoteOverlaysAndDeletes('skills', BASELINE_SKILLS),
+    skillCategories: !isSupabaseConfigured ? applyRemoteOverlaysAndDeletes('skill_categories', BASELINE_SKILL_CATEGORIES) : [],
+    skills: !isSupabaseConfigured ? applyRemoteOverlaysAndDeletes('skills', BASELINE_SKILLS) : [],
     orbitSettings: BASELINE_ORBIT_SETTINGS,
-    developmentSections: applyRemoteOverlaysAndDeletes('development_sections', BASELINE_DEVELOPMENT_SECTIONS),
-    demoProjects: applyRemoteOverlaysAndDeletes('demo_projects', BASELINE_DEMO_PROJECTS),
-    certificates: applyRemoteOverlaysAndDeletes('certificates', BASELINE_CERTIFICATES),
-    experienceMilestones: applyRemoteOverlaysAndDeletes('experience_milestones', BASELINE_EXPERIENCE_MILESTONES),
-    achievements: applyRemoteOverlaysAndDeletes('achievements', BASELINE_ACHIEVEMENTS),
-    videoAnimations: applyRemoteOverlaysAndDeletes('site_video_animations', BASELINE_VIDEO_ANIMATIONS, undefined, undefined, normalizeVideoAnimationRow),
-    sectionMedia: applyRemoteOverlaysAndDeletes(
-      'website_section_media',
-      BASELINE_WEBSITE_SECTION_MEDIA,
-      undefined,
-      undefined,
-      normalizeWebsiteSectionMediaRow,
-      false
-    ).filter((item) => item.is_deleted !== true),
-    mediaAssets: applyRemoteOverlaysAndDeletes(
-      'asset_library',
-      BASELINE_GLOBAL_MEDIA_ASSETS,
-      undefined,
-      undefined,
-      normalizeAssetLibraryItemRow,
-      false
-    ).filter((item) => item.is_deleted !== true),
+    developmentSections: !isSupabaseConfigured ? applyRemoteOverlaysAndDeletes('development_sections', BASELINE_DEVELOPMENT_SECTIONS) : [],
+    demoProjects: !isSupabaseConfigured ? applyRemoteOverlaysAndDeletes('demo_projects', BASELINE_DEMO_PROJECTS) : [],
+    certificates: !isSupabaseConfigured ? applyRemoteOverlaysAndDeletes('certificates', BASELINE_CERTIFICATES) : [],
+    experienceMilestones: !isSupabaseConfigured ? applyRemoteOverlaysAndDeletes('experience_milestones', BASELINE_EXPERIENCE_MILESTONES) : [],
+    achievements: !isSupabaseConfigured ? applyRemoteOverlaysAndDeletes('achievements', BASELINE_ACHIEVEMENTS) : [],
+    videoAnimations: !isSupabaseConfigured
+      ? applyRemoteOverlaysAndDeletes('site_video_animations', BASELINE_VIDEO_ANIMATIONS, undefined, undefined, normalizeVideoAnimationRow)
+      : [],
+    sectionMedia: !isSupabaseConfigured
+      ? applyRemoteOverlaysAndDeletes(
+          'website_section_media',
+          BASELINE_WEBSITE_SECTION_MEDIA,
+          undefined,
+          undefined,
+          normalizeWebsiteSectionMediaRow,
+          false
+        ).filter((item) => item.is_deleted !== true)
+      : [],
+    mediaAssets: !isSupabaseConfigured
+      ? applyRemoteOverlaysAndDeletes(
+          'asset_library',
+          BASELINE_GLOBAL_MEDIA_ASSETS,
+          undefined,
+          undefined,
+          normalizeAssetLibraryItemRow,
+          false
+        ).filter((item) => item.is_deleted !== true)
+      : [],
     promotionalCampaigns: [],
     promotionalAds: [],
     aboutAgencyCms: createDefaultAboutAgencyDocument(),
@@ -1237,74 +1257,36 @@ export async function fetchPublicBundle(): Promise<PublicBundle> {
       ...(kvGlobalSettings || {}),
     } as SiteSettings);
 
-    let skillCategories = BASELINE_SKILL_CATEGORIES;
-    let skills = BASELINE_SKILLS;
+    let skillCategories: SkillCategory[] = [];
+    let skills: Skill[] = [];
     let orbitSettings = BASELINE_ORBIT_SETTINGS;
-    let developmentSections = BASELINE_DEVELOPMENT_SECTIONS;
-    let demoProjects = BASELINE_DEMO_PROJECTS;
-    let certificates = BASELINE_CERTIFICATES;
-    let experienceMilestones = BASELINE_EXPERIENCE_MILESTONES;
-    let achievements = BASELINE_ACHIEVEMENTS;
-    let videoAnimations = BASELINE_VIDEO_ANIMATIONS;
-    let solutions = BASELINE_SOLUTIONS;
+    let developmentSections: DevelopmentSection[] = [];
+    let demoProjects: DemoProject[] = [];
+    let certificates: Certificate[] = [];
+    let experienceMilestones: ExperienceMilestone[] = [];
+    let achievements: Achievement[] = [];
+    let videoAnimations: SiteVideoAnimation[] = [];
+    let solutions: AgencySolution[] = [];
 
     if (kvCollections.has('skill_categories')) {
-      const dbCats = kvCollections.get('skill_categories') as unknown as SkillCategory[];
-      const baselineSlugs = new Set(BASELINE_SKILL_CATEGORIES.map((c) => c.slug));
-      const customDbCats = dbCats.filter(
-        (c) =>
-          !baselineSlugs.has(c.slug) &&
-          ![
-            'frontend',
-            'programming',
-            'backend-database',
-            'design',
-            '3d-game',
-            'development',
-            'ai-engineering',
-          ].includes(c.slug)
-      );
-      skillCategories = [...BASELINE_SKILL_CATEGORIES, ...customDbCats];
+      skillCategories = (kvCollections.get('skill_categories') as unknown as SkillCategory[]) || [];
     }
 
     const rawSkillList =
       (kvCollections.get('skills') as unknown as Skill[]) || [];
 
     if (rawSkillList.length > 0) {
-      const baselineByName = new Map(
-        BASELINE_SKILLS.map((b) => [b.name.toLowerCase(), b])
-      );
-      const dbSkills = rawSkillList
+      skills = rawSkillList
         .filter((sk) => !/gemini|google ai studio/i.test(sk.name))
-        .map((sk) => {
-          const match = baselineByName.get(sk.name.toLowerCase());
-          return {
-            ...match,
-            ...sk,
-            category_id: match?.category_id || sk.category_id,
-            category_name: match?.category_name || sk.category_name,
-            icon_provider: match?.icon_provider || sk.icon_provider,
-            icon_key: match?.icon_key || sk.icon_key,
-            learning_status:
-              sk.learning_status ||
-              (sk.level_label as Skill['learning_status']) ||
-              match?.learning_status ||
-              'Actively Used',
-            assigned_members:
-              Array.isArray(sk.assigned_members) && sk.assigned_members.length > 0
-                ? sk.assigned_members
-                : match?.assigned_members || ['Madhu', 'Jibon'],
-            related_projects:
-              Array.isArray(sk.related_projects) && sk.related_projects.length > 0
-                ? sk.related_projects
-                : match?.related_projects || ['NITROX Technology Agency Platform'],
-          };
-        });
-      const existingNames = new Set(dbSkills.map((s) => s.name.toLowerCase()));
-      const additions = BASELINE_SKILLS.filter(
-        (b) => !existingNames.has(b.name.toLowerCase())
-      );
-      skills = [...dbSkills, ...additions];
+        .map((sk) => ({
+          ...sk,
+          learning_status:
+            sk.learning_status ||
+            (sk.level_label as Skill['learning_status']) ||
+            'Actively Used',
+          assigned_members: Array.isArray(sk.assigned_members) ? sk.assigned_members : [],
+          related_projects: Array.isArray(sk.related_projects) ? sk.related_projects : [],
+        }));
     }
 
     if (kvCollections.has('orbit_stack_settings')) {
@@ -1380,72 +1362,32 @@ export async function fetchPublicBundle(): Promise<PublicBundle> {
       solutions = (kvCollections.get('agency_solutions') || []).map(normalizeSolutionRow);
     }
 
-    let caseStudies: CaseStudy[] = BASELINE_CASE_STUDIES;
+    let caseStudies: CaseStudy[] = [];
     if (kvCollections.has('case_studies')) {
-      const kvStudies = (kvCollections.get('case_studies') || []).map((r, i) =>
+      caseStudies = (kvCollections.get('case_studies') || []).map((r, i) =>
         normalizeCaseStudyRow(r, i)
       );
-      const deletedCaseIds = remoteDeletedIds.get('case_studies') || new Set<string>();
-      const kvIds = new Set(kvStudies.map((cs) => cs.id));
-      caseStudies = [
-        ...kvStudies,
-        ...BASELINE_CASE_STUDIES.filter(
-          (b) => !deletedCaseIds.has(b.id) && !kvIds.has(b.id)
-        ),
-      ];
     }
 
-    const deletedServiceIds = remoteDeletedIds.get('services') || new Set<string>();
-    const normalizedDbServices =
+    const baseServices =
       srvRows.length > 0
         ? srvRows.map((r, i) => normalizeServiceRow(normalizeRowFromLiveDb('services', r), i))
         : [];
-    const existingServiceSlugs = new Set(
-      normalizedDbServices.map((s) => s.slug.toLowerCase())
-    );
-    const existingServiceNames = new Set(
-      normalizedDbServices.map((s) => s.name.toLowerCase())
-    );
-    const baseServices = [
-      ...normalizedDbServices,
-      ...BASELINE_SERVICES.filter(
-        (b) =>
-          !deletedServiceIds.has(b.id) &&
-          !existingServiceSlugs.has(b.slug.toLowerCase()) &&
-          !existingServiceNames.has(b.name.toLowerCase())
-      ),
-    ];
 
-    const deletedProjectIds = remoteDeletedIds.get('projects') || new Set<string>();
-    const normalizedDbProjects =
+    const baseProjects =
       projRows.length > 0
         ? projRows.map((r, i) => normalizeProjectRow(normalizeRowFromLiveDb('projects', r), i))
         : [];
-    const existingProjectSlugs = new Set(
-      normalizedDbProjects.map((p) => p.slug.toLowerCase())
-    );
-    const existingProjectNames = new Set(
-      normalizedDbProjects.map((p) => p.name.toLowerCase())
-    );
-    const baseProjects = [
-      ...normalizedDbProjects,
-      ...BASELINE_PROJECTS.filter(
-        (b) =>
-          !deletedProjectIds.has(b.id) &&
-          !existingProjectSlugs.has(b.slug.toLowerCase()) &&
-          !existingProjectNames.has(b.name.toLowerCase())
-      ),
-    ];
 
     const baseTeam =
       teamRows.length > 0
         ? teamRows.map((r, i) => normalizeTeamMemberRow(normalizeRowFromLiveDb('team_members', r), i))
-        : BASELINE_TEAM_MEMBERS;
+        : [];
 
     const baseDepartments =
       deptRows.length > 0
         ? (deptRows as unknown as Department[])
-        : BASELINE_DEPARTMENTS;
+        : [];
 
     const baseFaqs =
       faqRows.length > 0
@@ -1454,7 +1396,7 @@ export async function fetchPublicBundle(): Promise<PublicBundle> {
             question: sanitizePersonalPortfolioText(f.question),
             answer: sanitizePersonalPortfolioText(f.answer),
           }))
-        : BASELINE_FAQS;
+        : [];
 
     return {
       ...emptyBundle,
@@ -2790,6 +2732,22 @@ export async function submitClientReview(input: {
   });
 
   if (error) {
+    const errText = (error.message || '').toLowerCase();
+    if (error.code === '42703' || error.code === 'PGRST204' || errText.includes('column')) {
+      const legacyInsert = await supabase.from('testimonials').insert({
+        client_name: cleanAuthor,
+        company_name: verifiedCompanyLabel || cleanRole || null,
+        message: cleanQuote,
+        rating: cleanRating,
+        avatar_url: null,
+        display_order: 99,
+        is_published: false,
+      });
+      if (!legacyInsert.error) {
+        return { ok: true, success: true };
+      }
+      return { ok: false, success: false, error: legacyInsert.error.message };
+    }
     return { ok: false, success: false, error: error.message };
   }
   return { ok: true, success: true };
@@ -2811,7 +2769,7 @@ export async function fetchOrderMessages(orderId: string): Promise<OrderMessage[
   );
 
   const fallbackWithDemo =
-    orderId === 'demo-order-nx-2025'
+    !isSupabaseConfigured && orderId === 'demo-order-nx-2025'
       ? [...DEMO_ORDER_BASELINE_MESSAGES, ...localMsgs]
       : localMsgs;
 
@@ -2948,7 +2906,7 @@ export async function fetchOrderDeliverables(orderId: string): Promise<OrderDeli
   );
 
   const fallbackWithDemo =
-    orderId === 'demo-order-nx-2025'
+    !isSupabaseConfigured && orderId === 'demo-order-nx-2025'
       ? [...localItems, ...DEMO_ORDER_BASELINE_DELIVERABLES]
       : localItems;
 
@@ -3100,45 +3058,6 @@ export async function logStudioActivity(
   }
 }
 
-function getBaselineRowsForTable(table: string): Record<string, unknown>[] {
-  switch (table) {
-    case 'services':
-      return BASELINE_SERVICES as unknown as Record<string, unknown>[];
-    case 'projects':
-      return BASELINE_PROJECTS as unknown as Record<string, unknown>[];
-    case 'case_studies':
-      return BASELINE_CASE_STUDIES as unknown as Record<string, unknown>[];
-    case 'demo_projects':
-      return BASELINE_DEMO_PROJECTS as unknown as Record<string, unknown>[];
-    case 'skills':
-      return BASELINE_SKILLS as unknown as Record<string, unknown>[];
-    case 'skill_categories':
-      return BASELINE_SKILL_CATEGORIES as unknown as Record<string, unknown>[];
-    case 'certificates':
-      return BASELINE_CERTIFICATES as unknown as Record<string, unknown>[];
-    case 'experience_milestones':
-      return BASELINE_EXPERIENCE_MILESTONES as unknown as Record<string, unknown>[];
-    case 'achievements':
-      return BASELINE_ACHIEVEMENTS as unknown as Record<string, unknown>[];
-    case 'faqs':
-      return BASELINE_FAQS as unknown as Record<string, unknown>[];
-    case 'agency_solutions':
-      return BASELINE_SOLUTIONS as unknown as Record<string, unknown>[];
-    case 'development_sections':
-      return BASELINE_DEVELOPMENT_SECTIONS as unknown as Record<string, unknown>[];
-    case 'navigation_items':
-      return DEFAULT_NAVIGATION as unknown as Record<string, unknown>[];
-    case 'team_members':
-      return BASELINE_TEAM_MEMBERS as unknown as Record<string, unknown>[];
-    case 'website_section_media':
-      return BASELINE_WEBSITE_SECTION_MEDIA as unknown as Record<string, unknown>[];
-    case 'asset_library':
-      return BASELINE_GLOBAL_MEDIA_ASSETS as unknown as Record<string, unknown>[];
-    default:
-      return [];
-  }
-}
-
 export async function fetchTableRowsWithStatus<T>(
   table: string,
   orderColumn = 'display_order',
@@ -3262,32 +3181,15 @@ export async function fetchTableRowsWithStatus<T>(
       }
     }
 
-    // If table hasn't been created in DB yet, use the pre-batched site_settings KV collection
-    if (tableNotFound && kvCollectionRows) {
-      rawList = kvCollectionRows;
-    }
-
-    if (rawList.length === 0) {
-      const baseline = getBaselineRowsForTable(table).filter(
-        (b) => !remoteDeletedSet.has(String(b.id || ''))
-      );
-      if (baseline.length > 0) {
-        rawList = baseline;
+    // If table hasn't been created in DB yet, use the pre-batched site_settings KV collection (or reconstruct from cms_ext_*)
+    if (tableNotFound) {
+      if (kvCollectionRows) {
+        rawList = kvCollectionRows;
+      } else if (Object.keys(remoteExtObj).length > 0) {
+        rawList = Object.entries(remoteExtObj)
+          .filter(([id]) => !remoteDeletedSet.has(id))
+          .map(([id, payload]) => ({ id, ...payload }));
       }
-    } else if (table === 'services') {
-      const existingNames = new Set(
-        rawList.map((r) => String(r.name || r.title || '').toLowerCase())
-      );
-      const existingSlugs = new Set(
-        rawList.map((r) => String(r.slug || '').toLowerCase())
-      );
-      const additions = BASELINE_SERVICES.filter(
-        (b) =>
-          !remoteDeletedSet.has(b.id) &&
-          !existingNames.has(b.name.toLowerCase()) &&
-          !existingSlugs.has(b.slug.toLowerCase())
-      ) as unknown as Record<string, unknown>[];
-      rawList = [...rawList, ...additions];
     }
 
     const normalizedList = rawList.map((r, idx) => {
@@ -3461,6 +3363,17 @@ export function normalizeWebsiteSectionMediaRow(
     display_order: typeof row.display_order === 'number' ? row.display_order : Number(row.display_order) || idx + 1,
     related_project_id: row.related_project_id ? String(row.related_project_id) : null,
     related_service_id: row.related_service_id ? String(row.related_service_id) : null,
+    asset_category: row.asset_category ? String(row.asset_category) : null,
+    aspect_ratio: row.aspect_ratio ? String(row.aspect_ratio) : null,
+    width_px: typeof row.width_px === 'number' ? row.width_px : row.width_px ? Number(row.width_px) || null : null,
+    height_px: typeof row.height_px === 'number' ? row.height_px : row.height_px ? Number(row.height_px) || null : null,
+    source_type:
+      row.source_type === 'uploaded' || row.source_type === 'ai_generated' || row.source_type === 'manual_url'
+        ? row.source_type
+        : null,
+    ai_model: row.ai_model ? String(row.ai_model) : null,
+    ai_prompt: row.ai_prompt ? String(row.ai_prompt) : null,
+    version_number: typeof row.version_number === 'number' ? row.version_number : Number(row.version_number) || 1,
     is_deleted: Boolean(row.is_deleted),
     deleted_at: row.deleted_at ? String(row.deleted_at) : null,
     created_at: String(row.created_at || new Date().toISOString()),
@@ -3504,6 +3417,17 @@ export function normalizeAssetLibraryItemRow(
     visibility: row.visibility === 'private' ? 'private' : 'public',
     project_id: row.project_id ? String(row.project_id) : null,
     uploaded_by: row.uploaded_by ? String(row.uploaded_by) : null,
+    asset_category: row.asset_category ? String(row.asset_category) : null,
+    aspect_ratio: row.aspect_ratio ? String(row.aspect_ratio) : null,
+    width_px: typeof row.width_px === 'number' ? row.width_px : row.width_px ? Number(row.width_px) || null : null,
+    height_px: typeof row.height_px === 'number' ? row.height_px : row.height_px ? Number(row.height_px) || null : null,
+    source_type:
+      row.source_type === 'uploaded' || row.source_type === 'ai_generated' || row.source_type === 'manual_url'
+        ? row.source_type
+        : null,
+    ai_model: row.ai_model ? String(row.ai_model) : null,
+    ai_prompt: row.ai_prompt ? String(row.ai_prompt) : null,
+    version_number: typeof row.version_number === 'number' ? row.version_number : Number(row.version_number) || 1,
     is_deleted: Boolean(row.is_deleted),
     deleted_at: row.deleted_at ? String(row.deleted_at) : null,
     created_at: String(row.created_at || new Date().toISOString()),
@@ -3525,8 +3449,10 @@ function resolveMergedWebsiteSectionMedia(
       byId.set(norm.id, norm);
     }
   } else {
-    for (const base of BASELINE_WEBSITE_SECTION_MEDIA) {
-      byId.set(base.id, base);
+    if (!isSupabaseConfigured) {
+      for (const base of BASELINE_WEBSITE_SECTION_MEDIA) {
+        byId.set(base.id, base);
+      }
     }
     for (let i = 0; i < kvRows.length; i += 1) {
       const norm = normalizeWebsiteSectionMediaRow(kvRows[i], i);
@@ -3563,8 +3489,10 @@ function resolveMergedGlobalMediaAssets(
       byId.set(norm.id, norm);
     }
   } else {
-    for (const base of BASELINE_GLOBAL_MEDIA_ASSETS) {
-      byId.set(base.id, base);
+    if (!isSupabaseConfigured) {
+      for (const base of BASELINE_GLOBAL_MEDIA_ASSETS) {
+        byId.set(base.id, base);
+      }
     }
     for (const raw of kvRows) {
       const norm = normalizeAssetLibraryItemRow(raw, 0);
@@ -3669,8 +3597,10 @@ export async function fetchAllWebsiteSectionMediaAdmin(
       byId.set(norm.id, norm);
     }
   } else {
-    for (const base of BASELINE_WEBSITE_SECTION_MEDIA) {
-      byId.set(base.id, base);
+    if (!isSupabaseConfigured) {
+      for (const base of BASELINE_WEBSITE_SECTION_MEDIA) {
+        byId.set(base.id, base);
+      }
     }
     for (let i = 0; i < kvRawList.length; i += 1) {
       const norm = normalizeWebsiteSectionMediaRow(kvRawList[i], i);
@@ -3930,8 +3860,10 @@ export async function fetchAllGlobalMediaAssetsAdmin(
       byId.set(norm.id, norm);
     }
   } else {
-    for (const base of BASELINE_GLOBAL_MEDIA_ASSETS) {
-      byId.set(base.id, base);
+    if (!isSupabaseConfigured) {
+      for (const base of BASELINE_GLOBAL_MEDIA_ASSETS) {
+        byId.set(base.id, base);
+      }
     }
     for (let i = 0; i < kvRows.length; i += 1) {
       const norm = normalizeAssetLibraryItemRow(kvRows[i], i);
@@ -4239,18 +4171,42 @@ export async function fetchTeamMemberFullProfileBySlug(
   }
 
   try {
-    // 1. Fetch team_members + extended overlay first (always HTTP 200 without 404 noise)
-    const [teamRes, extRes] = await Promise.all([
+    // 1. Fetch team_members + extended overlay + deleted tombstones
+    const [teamRes, settingsOverlayRes] = await Promise.all([
       client.from('team_members').select('*'),
       client
         .from('site_settings')
-        .select('setting_value')
-        .eq('setting_key', 'cms_ext_team_members')
-        .maybeSingle(),
+        .select('setting_key, setting_value')
+        .in('setting_key', ['cms_ext_team_members', 'cms_deleted_ids_team_members']),
     ]);
 
+    let extMap: Record<string, Record<string, unknown>> = {};
+    const deletedTeamIds = new Set<string>();
+    if (Array.isArray(settingsOverlayRes.data)) {
+      for (const item of settingsOverlayRes.data as Array<{
+        setting_key?: string;
+        setting_value?: unknown;
+      }>) {
+        if (
+          item.setting_key === 'cms_ext_team_members' &&
+          item.setting_value &&
+          typeof item.setting_value === 'object' &&
+          !Array.isArray(item.setting_value)
+        ) {
+          extMap = item.setting_value as Record<string, Record<string, unknown>>;
+        } else if (
+          item.setting_key === 'cms_deleted_ids_team_members' &&
+          Array.isArray(item.setting_value)
+        ) {
+          item.setting_value.forEach((v) => deletedTeamIds.add(String(v)));
+        }
+      }
+    }
+
     const rawTeamRows = Array.isArray(teamRes.data)
-      ? (teamRes.data as Record<string, unknown>[])
+      ? (teamRes.data as Record<string, unknown>[]).filter(
+          (r) => !deletedTeamIds.has(String(r.id || ''))
+        )
       : [];
 
     // Migration 030 adds 'short_intro' onto public.team_members alongside the RPC & child tables
@@ -4285,7 +4241,7 @@ export async function fetchTeamMemberFullProfileBySlug(
         if (payload.unpublished === true || payload.status === 'unpublished') {
           return { member: null, status: 'unpublished' };
         }
-        if (payload.found && payload.member) {
+        if (payload.found && payload.member && !deletedTeamIds.has(String(payload.member.id || ''))) {
           const normalized = normalizeTeamMemberRow(
             normalizeRowFromLiveDb('team_members', payload.member)
           );
@@ -4312,15 +4268,6 @@ export async function fetchTeamMemberFullProfileBySlug(
         }
       }
     }
-
-    const extMap =
-      extRes.data &&
-      typeof extRes.data === 'object' &&
-      (extRes.data as { setting_value?: unknown }).setting_value &&
-      typeof (extRes.data as { setting_value?: unknown }).setting_value === 'object'
-        ? ((extRes.data as { setting_value: Record<string, Record<string, unknown>> })
-            .setting_value || {})
-        : {};
 
     const dbRows = rawTeamRows.map((r, i) => {
       const idStr = String(r.id || '');
@@ -4564,4 +4511,261 @@ export async function syncTeamMemberRelationalProfile(
     };
   }
 }
+
+/* ============================================================================
+   ASSET VERSION HISTORY & ROLLBACK HELPERS (MIGRATION 035 + KV FALLBACK)
+   ============================================================================ */
+
+const ASSET_VERSION_HISTORY_KV_KEY = 'cms_asset_version_history';
+
+function normalizeAssetVersionRow(row: Record<string, unknown>): AssetVersionHistoryEntry {
+  return {
+    id: String(row.id || crypto.randomUUID()),
+    target_type:
+      row.target_type === 'asset_library' ||
+      row.target_type === 'project' ||
+      row.target_type === 'service'
+        ? row.target_type
+        : 'section_media',
+    target_id: String(row.target_id || ''),
+    section_key: row.section_key ? String(row.section_key) : null,
+    slot_key: row.slot_key ? String(row.slot_key) : null,
+    title: String(row.title || 'Visual Asset Version'),
+    previous_url: String(row.previous_url || ''),
+    new_url: String(row.new_url || ''),
+    source_type:
+      row.source_type === 'ai_generated' ||
+      row.source_type === 'manual_url' ||
+      row.source_type === 'restored'
+        ? row.source_type
+        : 'uploaded',
+    ai_model: row.ai_model ? String(row.ai_model) : null,
+    aspect_ratio: row.aspect_ratio ? String(row.aspect_ratio) : null,
+    dimensions_label: row.dimensions_label ? String(row.dimensions_label) : null,
+    changed_by: row.changed_by ? String(row.changed_by) : null,
+    notes: row.notes ? String(row.notes) : null,
+    created_at: String(row.created_at || new Date().toISOString()),
+  };
+}
+
+export async function fetchAssetVersionHistory(
+  limit = 60
+): Promise<AssetVersionHistoryEntry[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+
+  try {
+    await checkSchemaStatus();
+    if (isTableAvailableInLiveDb('asset_version_history')) {
+      const { data, error } = await supabase
+        .from('asset_version_history')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+
+      if (!error && Array.isArray(data)) {
+        return data.map((row) => normalizeAssetVersionRow(row as Record<string, unknown>));
+      }
+      if (
+        error &&
+        (error.code === 'PGRST205' ||
+          error.message.toLowerCase().includes('could not find the table'))
+      ) {
+        markTableMissingInLiveDb('asset_version_history');
+      }
+    }
+
+    const kvRes = await supabase
+      .from('site_settings')
+      .select('setting_value')
+      .eq('setting_key', ASSET_VERSION_HISTORY_KV_KEY)
+      .maybeSingle();
+
+    if (!kvRes.error && Array.isArray((kvRes.data as { setting_value?: unknown } | null)?.setting_value)) {
+      const list = ((kvRes.data as { setting_value: Record<string, unknown>[] }).setting_value || []).map(
+        normalizeAssetVersionRow
+      );
+      return list.slice(0, limit);
+    }
+  } catch {
+    // Non-blocking fallback
+  }
+  return [];
+}
+
+export async function recordAssetVersionSnapshot(
+  entry: Omit<AssetVersionHistoryEntry, 'id' | 'created_at'> & {
+    id?: string;
+    created_at?: string;
+  }
+): Promise<{ ok: boolean; data?: AssetVersionHistoryEntry; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: 'Supabase is not configured.' };
+  }
+
+  const nextEntry: AssetVersionHistoryEntry = normalizeAssetVersionRow({
+    ...entry,
+    id: entry.id || crypto.randomUUID(),
+    created_at: entry.created_at || new Date().toISOString(),
+  });
+
+  try {
+    await checkSchemaStatus();
+    if (isTableAvailableInLiveDb('asset_version_history')) {
+      const { data, error } = await supabase
+        .from('asset_version_history')
+        .insert({
+          id: isUuidString(nextEntry.id) ? nextEntry.id : crypto.randomUUID(),
+          target_type: nextEntry.target_type,
+          target_id: nextEntry.target_id,
+          section_key: nextEntry.section_key || null,
+          slot_key: nextEntry.slot_key || null,
+          title: nextEntry.title,
+          previous_url: nextEntry.previous_url,
+          new_url: nextEntry.new_url,
+          source_type: nextEntry.source_type,
+          ai_model: nextEntry.ai_model || null,
+          aspect_ratio: nextEntry.aspect_ratio || null,
+          dimensions_label: nextEntry.dimensions_label || null,
+          changed_by: nextEntry.changed_by || null,
+          notes: nextEntry.notes || null,
+          created_at: nextEntry.created_at,
+        })
+        .select('*')
+        .maybeSingle();
+
+      if (!error && data) {
+        return { ok: true, data: normalizeAssetVersionRow(data as Record<string, unknown>) };
+      }
+      if (
+        error &&
+        (error.code === 'PGRST205' ||
+          error.message.toLowerCase().includes('could not find the table'))
+      ) {
+        markTableMissingInLiveDb('asset_version_history');
+      }
+    }
+
+    const existing = await fetchAssetVersionHistory(60);
+    const updated = appendAssetVersionHistory(existing, nextEntry, 60);
+    const kvSave = await supabase
+      .from('site_settings')
+      .upsert(
+        {
+          setting_key: ASSET_VERSION_HISTORY_KV_KEY,
+          setting_value: updated,
+          is_public: false,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'setting_key' }
+      )
+      .select('setting_key')
+      .maybeSingle();
+
+    if (kvSave.error || !kvSave.data) {
+      return {
+        ok: false,
+        error: kvSave.error?.message || 'Unable to record visual asset version snapshot.',
+      };
+    }
+    return { ok: true, data: nextEntry };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to record asset version history.',
+    };
+  }
+}
+
+export async function restoreAssetVersionSnapshot(
+  entry: AssetVersionHistoryEntry,
+  targetUrl: string
+): Promise<{ ok: boolean; error?: string }> {
+  const cleanTargetUrl = (targetUrl || '').trim();
+  if (!cleanTargetUrl) {
+    return { ok: false, error: 'Selected version does not contain a valid visual URL.' };
+  }
+
+  if (entry.target_type === 'section_media') {
+    const sections = await fetchAllWebsiteSectionMediaAdmin(true);
+    const current = sections.find((m) => m.id === entry.target_id);
+    if (!current) {
+      return { ok: false, error: 'Target section media record no longer exists.' };
+    }
+    const saveRes = await saveWebsiteSectionMedia({
+      ...current,
+      media_url: cleanTargetUrl,
+      thumbnail_url: current.media_type === 'image' ? cleanTargetUrl : current.thumbnail_url,
+      version_number: (current.version_number || 1) + 1,
+    });
+    if (!saveRes.ok) return { ok: false, error: saveRes.error };
+
+    await recordAssetVersionSnapshot({
+      target_type: 'section_media',
+      target_id: current.id,
+      section_key: current.section_key,
+      slot_key: current.slot_key,
+      title: current.title,
+      previous_url: current.media_url,
+      new_url: cleanTargetUrl,
+      source_type: 'restored',
+      aspect_ratio: current.aspect_ratio || null,
+      notes: `Restored from version ${entry.id}`,
+    });
+    return { ok: true };
+  }
+
+  if (entry.target_type === 'asset_library') {
+    const assets = await fetchAllGlobalMediaAssetsAdmin(true);
+    const current = assets.find((a) => a.id === entry.target_id);
+    if (!current) {
+      return { ok: false, error: 'Target asset library item no longer exists.' };
+    }
+    const saveRes = await saveGlobalMediaAssetMetadata({
+      ...current,
+      public_url: cleanTargetUrl,
+      storage_path: current.storage_path || cleanTargetUrl,
+      version_number: (current.version_number || 1) + 1,
+    });
+    if (!saveRes.ok) return { ok: false, error: saveRes.error };
+
+    await recordAssetVersionSnapshot({
+      target_type: 'asset_library',
+      target_id: current.id,
+      section_key: current.section_key,
+      title: current.title,
+      previous_url: current.public_url || '',
+      new_url: cleanTargetUrl,
+      source_type: 'restored',
+      notes: `Restored from version ${entry.id}`,
+    });
+    return { ok: true };
+  }
+
+  if (entry.target_type === 'project') {
+    const res = await executeAdaptiveUpsert(
+      'projects',
+      { id: entry.target_id, cover_image: cleanTargetUrl },
+      entry.target_id
+    );
+    if (!res.success) return { ok: false, error: res.error };
+    invalidateQueryCache('public_bundle');
+    broadcastCmsUpdate('projects', 'update');
+    return { ok: true };
+  }
+
+  if (entry.target_type === 'service') {
+    const res = await executeAdaptiveUpsert(
+      'services',
+      { id: entry.target_id, cover_image: cleanTargetUrl },
+      entry.target_id
+    );
+    if (!res.success) return { ok: false, error: res.error };
+    invalidateQueryCache('public_bundle');
+    broadcastCmsUpdate('services', 'update');
+    return { ok: true };
+  }
+
+  return { ok: false, error: 'Unsupported version target type.' };
+}
+
 

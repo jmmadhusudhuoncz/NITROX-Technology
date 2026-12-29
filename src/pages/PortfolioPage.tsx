@@ -20,6 +20,7 @@ import {
   SectionPendingPlaceholder,
 } from '../components/NitroxSkeletons';
 import { sanitizeImageSrc } from '../utils/svgSanitizer';
+import { resolveUniqueProjectMediaUrl } from '../utils/visualAssetAudit';
 import {
   computeAsymmetricProjectCardLayout,
   filterPublicProjectsByCategory,
@@ -39,6 +40,7 @@ export function PortfolioPage({ onNavigate }: PortfolioPageProps) {
     projects,
     projectCategories,
     demoProjects,
+    sectionMedia,
     initialLoading,
     dataError,
     refreshBundle,
@@ -200,12 +202,7 @@ export function PortfolioPage({ onNavigate }: PortfolioPageProps) {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 items-stretch">
             {filteredProjects.map((project, idx) => {
               const layout = computeAsymmetricProjectCardLayout(idx, filteredProjects.length);
-              const coverUrl =
-                sanitizeImageSrc(project.cover_image) ||
-                sanitizeImageSrc(project.video_poster_url) ||
-                (Array.isArray(project.gallery_images)
-                  ? sanitizeImageSrc(project.gallery_images[0])
-                  : null);
+              const coverUrl = resolveUniqueProjectMediaUrl(project, idx, sectionMedia) || null;
               const categoryLabel = resolveProjectCategoryLabel(project, projectCategories);
               const statusMeta = PROJECT_STATUS_META[project.status] || {
                 label: 'Completed',

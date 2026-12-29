@@ -767,6 +767,14 @@ export interface AssetLibraryItem {
   visibility: AssetVisibility;
   project_id: string | null;
   uploaded_by: string | null;
+  asset_category?: string | null;
+  aspect_ratio?: string | null;
+  width_px?: number | null;
+  height_px?: number | null;
+  source_type?: 'uploaded' | 'ai_generated' | 'manual_url' | null;
+  ai_model?: string | null;
+  ai_prompt?: string | null;
+  version_number?: number;
   is_deleted?: boolean;
   deleted_at?: string | null;
   created_at: string;
@@ -805,6 +813,14 @@ export interface WebsiteSectionMedia {
   file_size_bytes?: number | null;
   related_project_id?: string | null;
   related_service_id?: string | null;
+  asset_category?: string | null;
+  aspect_ratio?: string | null;
+  width_px?: number | null;
+  height_px?: number | null;
+  source_type?: 'uploaded' | 'ai_generated' | 'manual_url' | null;
+  ai_model?: string | null;
+  ai_prompt?: string | null;
+  version_number?: number;
   is_published: boolean;
   is_primary: boolean;
   display_order: number;
@@ -979,6 +995,10 @@ export interface TeamMember {
   authorized_email?: string | null;
   email?: string | null;
   specialist_slug?: string | null;
+  portfolio_url?: string | null;
+  public_contact_email?: string | null;
+  public_phone?: string | null;
+  public_whatsapp?: string | null;
   linkedin_url: string | null;
   github_url: string | null;
   social_links?: {
@@ -993,6 +1013,8 @@ export interface TeamMember {
     portfolio?: string;
     website?: string;
     email?: string;
+    phone?: string;
+    whatsapp?: string;
     _avatar_adjust?: TeamAvatarAdjust;
     _spotlight?: TeamMemberSpotlightMeta;
     _profile?: Record<string, unknown>;

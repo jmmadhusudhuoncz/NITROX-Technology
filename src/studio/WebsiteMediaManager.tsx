@@ -13,6 +13,7 @@ import {
   Film,
   Folder,
   Globe,
+  History,
   Image as ImageIcon,
   Layers,
   Lock,
@@ -20,9 +21,11 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
+  Wand2,
   X,
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
@@ -34,8 +37,11 @@ import { useDelayedSkeleton } from '../hooks/useDelayedSkeleton';
 import {
   fetchAllGlobalMediaAssetsAdmin,
   fetchAllWebsiteSectionMediaAdmin,
+  fetchAssetVersionHistory,
   permanentlyDeleteGlobalMediaAsset,
   permanentlyDeleteWebsiteSectionMedia,
+  recordAssetVersionSnapshot,
+  restoreAssetVersionSnapshot,
   restoreGlobalMediaAsset,
   restoreWebsiteSectionMedia,
   saveGlobalMediaAssetMetadata,
@@ -77,14 +83,27 @@ import {
   formatFileSizeLabel,
   inferMediaTypeFromMimeOrUrl,
 } from '../utils/websiteMediaCms';
+import {
+  VISUAL_ASSET_CATEGORIES,
+  buildWebsiteVisualAuditManifest,
+  resolveCanonicalAssetCategory,
+  type AssetVersionHistoryEntry,
+  type VisualAssetCategory,
+  type VisualAuditItem,
+} from '../utils/visualAssetAudit';
 import { AdminVideoManager } from './AdminVideoManager';
+import { AiVisualStudioPanel } from './AiVisualStudioPanel';
 import { GenericCrudManager, ReleasesManager } from './StudioManagers';
+import { VisualAuditPanel } from './VisualAuditPanel';
 import { OptimizedImage } from '../components/OptimizedImage';
 import { CRUD_MODULES } from './moduleConfigs';
 
 type ManagerWorkspaceTab =
   | 'section_media'
   | 'global_library'
+  | 'visual_audit'
+  | 'ai_studio'
+  | 'versions'
   | 'demo_projects'
   | 'videos'
   | 'releases';
@@ -100,12 +119,15 @@ export function WebsiteMediaManager({
 }: WebsiteMediaManagerProps) {
   const {
     settings,
+    aboutAgencyCms,
     projects,
     demoProjects,
     services,
+    departments,
     teamMembers,
     testimonials,
     videoAnimations,
+    promotionalAds,
     skills,
     certificates,
     refreshBundle,
@@ -114,6 +136,9 @@ export function WebsiteMediaManager({
   const [activeTab, setActiveTab] = useState<ManagerWorkspaceTab>(defaultTab);
   const [sectionMediaList, setSectionMediaList] = useState<WebsiteSectionMedia[]>([]);
   const [globalAssets, setGlobalAssets] = useState<AssetLibraryItem[]>([]);
+  const [versionHistory, setVersionHistory] = useState<AssetVersionHistoryEntry[]>([]);
+  const [restoringVersionId, setRestoringVersionId] = useState<string | null>(null);
+  const [selectedAiAuditItem, setSelectedAiAuditItem] = useState<VisualAuditItem | null>(null);
   const [loading, setLoading] = useState(true);
   const showSkeleton = useDelayedSkeleton(loading, 160);
   const [syncingDemo, setSyncingDemo] = useState(false);
@@ -141,6 +166,7 @@ export function WebsiteMediaManager({
 
   // Global Media Library state
   const [filterFolder, setFilterFolder] = useState('all');
+  const [filterCategory, setFilterCategory] = useState<'all' | VisualAssetCategory>('all');
   const [filterSection, setFilterSection] = useState('all');
   const [filterType, setFilterType] = useState<'all' | 'image' | 'video' | 'document' | 'other'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -179,12 +205,14 @@ export function WebsiteMediaManager({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const [secRows, assetRows] = await Promise.all([
+      const [secRows, assetRows, historyRows] = await Promise.all([
         fetchAllWebsiteSectionMediaAdmin(true),
         fetchAllGlobalMediaAssetsAdmin(true),
+        fetchAssetVersionHistory(60),
       ]);
       setSectionMediaList(secRows);
       setGlobalAssets(assetRows);
+      setVersionHistory(historyRows);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to load Website Media CMS.');
     } finally {
@@ -299,17 +327,49 @@ export function WebsiteMediaManager({
     ]
   );
 
-  const filteredGlobalAssets = useMemo(
+  const auditManifest = useMemo(
     () =>
-      filterWebsiteMediaAssets(globalAssets, {
-        folder: filterFolder,
-        sectionFilter: filterSection,
-        typeFilter: filterType,
-        searchQuery,
-        showTrash: showAssetTrash,
+      buildWebsiteVisualAuditManifest({
+        settings,
+        aboutAgencyCms,
+        sectionMedia: sectionMediaList,
+        projects,
+        services,
+        departments,
+        teamMembers,
+        promotionalAds,
       }),
-    [globalAssets, filterFolder, filterSection, filterType, searchQuery, showAssetTrash]
+    [
+      settings,
+      aboutAgencyCms,
+      sectionMediaList,
+      projects,
+      services,
+      departments,
+      teamMembers,
+      promotionalAds,
+    ]
   );
+
+  const filteredGlobalAssets = useMemo(() => {
+    const base = filterWebsiteMediaAssets(globalAssets, {
+      folder: filterFolder,
+      sectionFilter: filterSection,
+      typeFilter: filterType,
+      searchQuery,
+      showTrash: showAssetTrash,
+    });
+    if (filterCategory === 'all') return base;
+    return base.filter((asset) => resolveCanonicalAssetCategory(asset) === filterCategory);
+  }, [
+    globalAssets,
+    filterFolder,
+    filterCategory,
+    filterSection,
+    filterType,
+    searchQuery,
+    showAssetTrash,
+  ]);
 
   const totalTrashCount = useMemo(
     () =>
@@ -636,6 +696,18 @@ export function WebsiteMediaManager({
 
     if (saveRes.data) {
       await syncTeamMemberAvatarFromSlot(saveRes.data, saveRes.data.media_url);
+      await recordAssetVersionSnapshot({
+        target_type: 'section_media',
+        target_id: saveRes.data.id,
+        section_key: saveRes.data.section_key,
+        slot_key: saveRes.data.slot_key,
+        title: saveRes.data.title,
+        previous_url: previousUrl,
+        new_url: saveRes.data.media_url,
+        source_type: 'uploaded',
+        aspect_ratio: saveRes.data.aspect_ratio || null,
+        notes: 'Replaced via Section Media Manager',
+      });
     }
 
     setFeedback(`Replaced file for "${item.title}".`);
@@ -878,7 +950,40 @@ export function WebsiteMediaManager({
       return;
     }
 
+    if (saveRes.data) {
+      await recordAssetVersionSnapshot({
+        target_type: 'asset_library',
+        target_id: saveRes.data.id,
+        section_key: saveRes.data.section_key,
+        title: saveRes.data.title,
+        previous_url: previousUrl,
+        new_url: saveRes.data.public_url || saveRes.data.storage_path || '',
+        source_type: 'uploaded',
+        aspect_ratio: saveRes.data.aspect_ratio || null,
+        notes: 'Replaced via Global Media Library',
+      });
+    }
+
     setFeedback(`Replaced file for "${asset.title}" cleanly.`);
+    await loadAllMediaData();
+    await notifyParentRefresh();
+  };
+
+  const handleRestoreVersionEntry = async (entry: AssetVersionHistoryEntry) => {
+    if (!entry.previous_url) {
+      setErrorMsg('This history entry does not have a prior asset URL to restore.');
+      return;
+    }
+    setRestoringVersionId(entry.id);
+    setFeedback(null);
+    setErrorMsg(null);
+    const res = await restoreAssetVersionSnapshot(entry, entry.previous_url);
+    setRestoringVersionId(null);
+    if (!res.ok) {
+      setErrorMsg(res.error || 'Could not restore previous asset version.');
+      return;
+    }
+    setFeedback(`Restored "${entry.title}" to its previous visual version.`);
     await loadAllMediaData();
     await notifyParentRefresh();
   };
@@ -1047,6 +1152,9 @@ export function WebsiteMediaManager({
           [
             { id: 'section_media', label: 'Section-Wise Media (10 Sections)', icon: Layers },
             { id: 'global_library', label: 'Global Media Library', icon: Folder },
+            { id: 'visual_audit', label: 'Visual Audit & Manifest', icon: ShieldCheck },
+            { id: 'ai_studio', label: 'AI Visual Studio & Queue', icon: Wand2 },
+            { id: 'versions', label: `Version History (${versionHistory.length})`, icon: History },
             { id: 'demo_projects', label: 'Interactive Demo Projects', icon: Globe },
             { id: 'videos', label: 'Section & Background Videos', icon: Film },
             { id: 'releases', label: 'APK & ZIP Releases', icon: Download },
@@ -1812,6 +1920,37 @@ export function WebsiteMediaManager({
               ))}
             </div>
 
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-gray-100">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mr-1">
+                Asset Category:
+              </span>
+              <button
+                type="button"
+                onClick={() => setFilterCategory('all')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
+                  filterCategory === 'all'
+                    ? 'bg-[#164BFF] text-white'
+                    : 'bg-[#F5F5F5] text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                All Categories
+              </button>
+              {VISUAL_ASSET_CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setFilterCategory(cat)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
+                    filterCategory === cat
+                      ? 'bg-[#164BFF] text-white'
+                      : 'bg-[#F5F5F5] text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="relative flex-1">
                 <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1947,9 +2086,14 @@ export function WebsiteMediaManager({
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
                         <span className="px-2 py-0.5 rounded bg-gray-100 text-gray-700 truncate max-w-[140px]">
-                          {asset.folder || asset.category || 'uploads'}
+                          {resolveCanonicalAssetCategory(asset)}
                         </span>
                         <div className="flex items-center gap-1.5">
+                          {asset.source_type === 'ai_generated' && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#B7FF00] text-[#050814] font-bold">
+                              AI
+                            </span>
+                          )}
                           <span className="px-2 py-0.5 rounded bg-blue-50 text-[#164BFF] font-bold">
                             {formatBadge}
                           </span>
@@ -1994,7 +2138,11 @@ export function WebsiteMediaManager({
                           </p>
                         )}
                         <p className="text-[10px] font-mono text-gray-500 mt-1 truncate">
-                          {formatFileSizeLabel(asset.file_size_bytes)} •{' '}
+                          {formatFileSizeLabel(asset.file_size_bytes)}
+                          {asset.width_px && asset.height_px
+                            ? ` • ${asset.width_px}×${asset.height_px}`
+                            : ''}
+                          {asset.aspect_ratio ? ` (${asset.aspect_ratio})` : ''} •{' '}
                           {new Date(asset.created_at).toLocaleDateString()}
                         </p>
                       </div>
@@ -2128,6 +2276,153 @@ export function WebsiteMediaManager({
                           <Trash2 className="w-3 h-3" />
                         </button>
                       </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'visual_audit' && (
+        <VisualAuditPanel
+          sectionMediaList={sectionMediaList}
+          usageSources={usageSources}
+          promotionalAds={promotionalAds}
+          departments={departments}
+          aboutAgencyCms={aboutAgencyCms}
+          onOpenInAiStudio={(item) => {
+            setSelectedAiAuditItem(item);
+            setActiveTab('ai_studio');
+          }}
+          onDataChanged={async () => {
+            await loadAllMediaData();
+            await notifyParentRefresh();
+          }}
+          onFeedback={(msg) => setFeedback(msg)}
+          onError={(msg) => setErrorMsg(msg)}
+        />
+      )}
+
+      {activeTab === 'ai_studio' && (
+        <AiVisualStudioPanel
+          auditManifest={auditManifest}
+          initialSelectedAuditItem={selectedAiAuditItem}
+          sectionMediaList={sectionMediaList}
+          usageSources={usageSources}
+          promotionalAds={promotionalAds}
+          onDataChanged={async () => {
+            await loadAllMediaData();
+            await notifyParentRefresh();
+          }}
+          onFeedback={(msg) => setFeedback(msg)}
+          onError={(msg) => setErrorMsg(msg)}
+        />
+      )}
+
+      {activeTab === 'versions' && (
+        <div className="bg-white border border-gray-200 rounded-2xl p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
+            <div>
+              <h2 className="text-lg font-bold text-[#111111]">
+                Visual Asset Version History &amp; Rollback
+              </h2>
+              <p className="text-xs text-gray-600">
+                Every media upload, replacement, or AI-approved assignment automatically stores a rollback snapshot.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadAllMediaData()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-300 bg-[#F5F5F5] hover:bg-gray-200 text-xs font-semibold"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Reload History</span>
+            </button>
+          </div>
+
+          {versionHistory.length === 0 ? (
+            <div className="p-8 rounded-xl border border-dashed border-gray-300 text-center text-xs text-gray-500">
+              No asset replacement or visual assignment snapshots recorded yet.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {versionHistory.map((entry) => {
+                const isRestoring = restoringVersionId === entry.id;
+                return (
+                  <div
+                    key={entry.id}
+                    className="p-4 rounded-xl border border-gray-200 bg-[#F8FAFC] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="w-16 h-12 rounded-lg bg-[#050814] border border-gray-200 overflow-hidden flex items-center justify-center">
+                          {entry.previous_url ? (
+                            <OptimizedImage
+                              src={entry.previous_url}
+                              alt={`Previous ${entry.title}`}
+                              preferSmall
+                              sizes="64px"
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <span className="text-[9px] font-mono text-white/50">EMPTY</span>
+                          )}
+                        </div>
+                        <span className="text-xs font-mono text-gray-400">→</span>
+                        <div className="w-16 h-12 rounded-lg bg-[#050814] border border-[#164BFF]/40 overflow-hidden flex items-center justify-center">
+                          {entry.new_url ? (
+                            <OptimizedImage
+                              src={entry.new_url}
+                              alt={`New ${entry.title}`}
+                              preferSmall
+                              sizes="64px"
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <span className="text-[9px] font-mono text-white/50">EMPTY</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                          <span className="px-2 py-0.5 rounded bg-[#164BFF]/10 text-[#164BFF] font-bold">
+                            {entry.target_type}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-gray-200 text-gray-700 font-semibold">
+                            {entry.source_type}
+                          </span>
+                          {entry.dimensions_label && (
+                            <span className="px-2 py-0.5 rounded bg-white border border-gray-200 text-gray-600">
+                              {entry.dimensions_label}
+                            </span>
+                          )}
+                          {entry.ai_model && (
+                            <span className="px-2 py-0.5 rounded bg-[#B7FF00] text-[#050814] font-bold">
+                              {entry.ai_model}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs font-bold text-[#111111] truncate">{entry.title}</p>
+                        <p className="text-[11px] text-gray-500">
+                          {entry.notes || 'Visual update'} •{' '}
+                          {new Date(entry.created_at).toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={!entry.previous_url || isRestoring}
+                        onClick={() => void handleRestoreVersionEntry(entry)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-gray-300 hover:border-[#164BFF] text-xs font-semibold text-[#111111] disabled:opacity-45"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{isRestoring ? 'Restoring...' : 'Restore Previous Version'}</span>
+                      </button>
                     </div>
                   </div>
                 );
@@ -2637,6 +2932,27 @@ export function WebsiteMediaManager({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Canonical Asset Category
+                  </label>
+                  <select
+                    value={resolveCanonicalAssetCategory(editingAssetItem)}
+                    onChange={(e) =>
+                      setEditingAssetItem({
+                        ...editingAssetItem,
+                        asset_category: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg bg-[#F5F5F5] border border-gray-300 text-xs"
+                  >
+                    {VISUAL_ASSET_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">Folder</label>
                   <select
                     value={editingAssetItem.folder || editingAssetItem.category || 'uploads'}
@@ -2656,7 +2972,7 @@ export function WebsiteMediaManager({
                     ))}
                   </select>
                 </div>
-                <div>
+                <div className="col-span-2">
                   <label className="block text-xs font-semibold text-gray-700 mb-1">
                     Section Tag
                   </label>

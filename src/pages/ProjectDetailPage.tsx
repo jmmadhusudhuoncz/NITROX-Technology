@@ -43,6 +43,7 @@ import {
 import { sanitizeImageSrc } from '../utils/svgSanitizer';
 import { triggerVerifiedDownload } from '../utils/downloadHelper';
 import { resolveProjectProof } from '../utils/projectProof';
+import { resolveUniqueProjectMediaUrl } from '../utils/visualAssetAudit';
 import {
   isPubliclyVisibleProject,
   parseSafeYouTubeEmbedUrl,
@@ -78,6 +79,7 @@ export function ProjectDetailPage({ slug, onNavigate }: ProjectDetailPageProps) 
     caseStudies,
     testimonials,
     appReleases,
+    sectionMedia,
     initialLoading,
     dataError,
     refreshBundle,
@@ -199,7 +201,12 @@ export function ProjectDetailPage({ slug, onNavigate }: ProjectDetailPageProps) 
       ].filter(Boolean)
     )
   );
-  const activeImage = allGalleryImages[activeGalleryIdx] || sanitizeImageSrc(project.cover_image);
+  const fallbackUniqueCover = resolveUniqueProjectMediaUrl(project, 0, sectionMedia);
+  const activeImage =
+    allGalleryImages[activeGalleryIdx] ||
+    sanitizeImageSrc(project.cover_image) ||
+    fallbackUniqueCover ||
+    '';
 
   const devInfo = resolveStructuredDevelopmentInfo(project);
   const devGroups = [
@@ -226,6 +233,7 @@ export function ProjectDetailPage({ slug, onNavigate }: ProjectDetailPageProps) 
   const videoPoster =
     sanitizeImageSrc(project.video_poster_url) ||
     sanitizeImageSrc(project.cover_image) ||
+    fallbackUniqueCover ||
     activeImage ||
     undefined;
 

@@ -12,9 +12,18 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
+import { OptimizedImage } from '../components/OptimizedImage';
 import { TechnologyIcon } from '../components/TechnologyIcon';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { BASELINE_DEVELOPMENT_STEPS } from '../data/baselineShowcase';
+import { resolveSectionSlotMedia } from '../utils/visualAssetAudit';
+import { useSectionLoadState } from '../hooks/useDelayedSkeleton';
+import {
+  SectionEmptyCard,
+  SectionErrorRetryCard,
+  SectionPendingPlaceholder,
+  ServiceGridSkeleton,
+} from '../components/NitroxSkeletons';
 
 interface DevelopmentPageProps {
   onNavigate: (path: string) => void;
@@ -23,8 +32,17 @@ interface DevelopmentPageProps {
 const STEP_ICONS = [Compass, FileText, Palette, Code2, ShieldCheck, Rocket, Wrench];
 
 export function DevelopmentPage({ onNavigate }: DevelopmentPageProps) {
-  const { developmentSections, settings } = useSite();
+  const { developmentSections, settings, sectionMedia, initialLoading, dataError, refreshBundle } = useSite();
+  const devLoadState = useSectionLoadState({
+    isLoading: initialLoading,
+    hasData: developmentSections.length > 0,
+    error: dataError,
+  });
   const [activeStageIdx, setActiveStageIdx] = useState(0);
+  const heroSlotMedia = useMemo(
+    () => resolveSectionSlotMedia('why_nitrox', 'development_hero', sectionMedia),
+    [sectionMedia]
+  );
 
   const workflowStages = useMemo(() => {
     const raw =
@@ -45,6 +63,14 @@ export function DevelopmentPage({ onNavigate }: DevelopmentPageProps) {
         {/* Royal Blue Hero */}
         <ScrollReveal>
           <div className="relative overflow-hidden rounded-[32px] bg-[#164BFF] text-white p-7 sm:p-10 lg:p-12 shadow-[0_24px_65px_rgba(22, 75, 255,0.32)]">
+            {heroSlotMedia?.media_url && (
+              <OptimizedImage
+                src={heroSlotMedia.media_url}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-15"
+              />
+            )}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-24 -right-20 w-80 h-80 rounded-full bg-[#B7FF00]/22 blur-[110px]"
@@ -181,6 +207,30 @@ export function DevelopmentPage({ onNavigate }: DevelopmentPageProps) {
             </div>
           </ScrollReveal>
 
+          {devLoadState === 'pending' ? (
+            <SectionPendingPlaceholder minHeightClass="min-h-[260px]" />
+          ) : devLoadState === 'skeleton' ? (
+            <ServiceGridSkeleton
+              columns={3}
+              count={4}
+              testId="nitrox-skeleton-development-sections"
+            />
+          ) : devLoadState === 'error' ? (
+            <SectionErrorRetryCard
+              title="Unable to load engineering domains"
+              message={dataError}
+              onRetry={() => void refreshBundle({ silent: false })}
+              variant="light"
+              testId="development-sections-error"
+            />
+          ) : devLoadState === 'empty' ? (
+            <SectionEmptyCard
+              title="No published engineering domains yet"
+              description="Published development modules from the Admin Panel will appear here."
+              variant="light"
+              testId="development-sections-empty"
+            />
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {developmentSections.map((sec, idx) => (
               <ScrollReveal key={sec.id} delayMs={(idx % 2) * 85}>
@@ -228,6 +278,7 @@ export function DevelopmentPage({ onNavigate }: DevelopmentPageProps) {
               </ScrollReveal>
             ))}
           </div>
+          )}
         </section>
 
         {/* Bottom CTA */}
