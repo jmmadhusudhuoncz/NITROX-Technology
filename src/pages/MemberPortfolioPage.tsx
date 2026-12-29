@@ -25,6 +25,8 @@ import {
   UserCheck,
   Wrench,
   X,
+  Eye,
+  FileText,
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import {
@@ -45,6 +47,10 @@ import {
   resolveMemberSkillsForDisplay,
   resolveMemberSocialLinksForDisplay,
 } from '../utils/memberProfile';
+import {
+  resolveMemberPortfolioCertificates,
+  type PortfolioCertificateDisplayItem,
+} from '../utils/memberCertificates';
 import { sanitizeImageSrc, sanitizeSafeUrl } from '../utils/svgSanitizer';
 import { isCircularBadgeAvatar, resolveMemberAvatarAdjust } from '../components/TeamSection';
 import { SocialPlatformIcon, TechnologyIcon } from '../components/TechnologyIcon';
@@ -80,7 +86,7 @@ export function MemberPortfolioPage({
   isAdminPreview = false,
   onClosePreview,
 }: MemberPortfolioPageProps) {
-  const { teamMembers, projects, sectionMedia, initialLoading } = useSite();
+  const { teamMembers, projects, certificates, sectionMedia, initialLoading } = useSite();
   const prefersReducedMotion = usePrefersReducedMotion();
 
   const [remoteResolution, setRemoteResolution] = useState<{
@@ -208,6 +214,8 @@ export function MemberPortfolioPage({
 
   const [imgBroken, setImgBroken] = useState(false);
   const [activeVideoProjectId, setActiveVideoProjectId] = useState<string | null>(null);
+  const [activePreviewCert, setActivePreviewCert] =
+    useState<PortfolioCertificateDisplayItem | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -219,6 +227,7 @@ export function MemberPortfolioPage({
   useEffect(() => {
     setImgBroken(false);
     setActiveVideoProjectId(null);
+    setActivePreviewCert(null);
     setSentOk(false);
     setSendError(null);
   }, [slug, previewMember?.id]);
@@ -325,6 +334,11 @@ export function MemberPortfolioPage({
   const experiences = resolveMemberExperiences(member);
   const educationItems = resolveMemberCredentialsByKind(member, 'education');
   const certificationItems = resolveMemberCredentialsByKind(member, 'certification');
+  const mergedCertifications = resolveMemberPortfolioCertificates(
+    member,
+    certificationItems,
+    certificates
+  );
   const trainingItems = resolveMemberCredentialsByKind(member, 'training');
   const achievementItems = resolveMemberCredentialsByKind(member, 'achievement');
 
@@ -1046,7 +1060,7 @@ export function MemberPortfolioPage({
 
         {/* 6. Optional Education, Certifications, Training & Achievements (Rendered ONLY when populated) */}
         {(visibility.education && educationItems.length > 0) ||
-        (visibility.certifications && certificationItems.length > 0) ||
+        (visibility.certifications && mergedCertifications.length > 0) ||
         (visibility.training && trainingItems.length > 0) ||
         (visibility.achievements && achievementItems.length > 0) ? (
           <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1093,43 +1107,91 @@ export function MemberPortfolioPage({
               </div>
             )}
 
-            {visibility.certifications && certificationItems.length > 0 && (
+            {visibility.certifications && mergedCertifications.length > 0 && (
               <div className="rounded-3xl border border-white/12 bg-[#080E22] p-6 sm:p-7 space-y-4">
                 <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-widest text-[#B7FF00]">
                   <Award className="h-4 w-4" />
                   <span>Certifications</span>
                 </div>
                 <div className="space-y-3">
-                  {certificationItems.map((entry) => (
+                  {mergedCertifications.map((entry) => (
                     <div
                       key={entry.id}
-                      className="rounded-2xl border border-white/10 bg-[#050814] p-4 space-y-1.5"
+                      className="rounded-2xl border border-white/10 bg-[#050814] p-4 space-y-2"
                     >
+                      {entry.fileUrl && entry.fileType === 'image' && (
+                        <button
+                          type="button"
+                          onClick={() => setActivePreviewCert(entry)}
+                          className="w-full h-36 rounded-xl overflow-hidden bg-[#080E22] border border-white/10 cursor-pointer block"
+                        >
+                          <OptimizedImage
+                            src={entry.fileUrl}
+                            alt={entry.title}
+                            smoothReveal
+                            sizes="(max-width: 768px) 100vw, 420px"
+                            className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                          />
+                        </button>
+                      )}
+                      {entry.fileUrl && entry.fileType === 'pdf' && (
+                        <button
+                          type="button"
+                          onClick={() => setActivePreviewCert(entry)}
+                          className="w-full h-24 rounded-xl bg-gradient-to-br from-[#080E22] to-[#164BFF]/40 border border-[#164BFF]/45 flex items-center justify-center gap-2 text-[#B7FF00] text-xs font-mono font-bold cursor-pointer hover:border-[#B7FF00]"
+                        >
+                          <FileText className="w-4 h-4" />
+                          <span>PDF Certificate · Click to Preview</span>
+                        </button>
+                      )}
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <h3 className="text-sm font-bold text-white">{entry.title}</h3>
-                        {entry.period_label && (
+                        {entry.periodLabel && (
                           <span className="text-[11px] font-mono text-[#B7FF00]">
-                            {entry.period_label}
+                            {entry.periodLabel}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-white/80">{entry.institution}</p>
+                      <p className="text-xs text-white/80">{entry.issuer}</p>
+                      {(entry.credentialId || entry.expirationDate) && (
+                        <p className="text-[11px] font-mono text-white/60">
+                          {entry.credentialId ? `ID: ${entry.credentialId}` : ''}
+                          {entry.credentialId && entry.expirationDate ? ' · ' : ''}
+                          {entry.expirationDate ? `Expires: ${entry.expirationDate}` : ''}
+                        </p>
+                      )}
                       {entry.description && (
                         <p className="text-xs text-white/65 leading-relaxed">
                           {entry.description}
                         </p>
                       )}
-                      {entry.credential_url && (
-                        <a
-                          href={entry.credential_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#B7FF00] hover:underline pt-1"
-                        >
-                          <span>Verify Certificate</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        {entry.fileUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setActivePreviewCert(entry)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B7FF00] text-[#050814] text-[11px] font-extrabold hover:bg-white transition-colors cursor-pointer"
+                          >
+                            <Eye className="h-3 w-3" />
+                            <span>
+                              {entry.fileType === 'pdf'
+                                ? 'Preview PDF'
+                                : 'Preview Certificate'}
+                            </span>
+                          </button>
+                        )}
+                        {entry.verificationUrl && (
+                          <a
+                            href={entry.verificationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#B7FF00] hover:underline"
+                          >
+                            <span>Verify Certificate</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1415,6 +1477,82 @@ export function MemberPortfolioPage({
           </section>
         )}
       </div>
+
+      {/* Inline Certificate Image / PDF Lightbox */}
+      {activePreviewCert && (
+        <div
+          className="fixed inset-0 z-50 bg-[#050814]/88 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setActivePreviewCert(null)}
+        >
+          <div
+            className="rounded-3xl bg-[#050814] text-white border border-[#164BFF]/50 max-w-3xl w-full p-6 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div>
+                <h3 className="font-display text-lg font-extrabold text-white">
+                  {activePreviewCert.title}
+                </h3>
+                <p className="text-xs text-white/70">
+                  {activePreviewCert.issuer}
+                  {activePreviewCert.periodLabel
+                    ? ` · Issued ${activePreviewCert.periodLabel}`
+                    : ''}
+                  {activePreviewCert.expirationDate
+                    ? ` · Expires ${activePreviewCert.expirationDate}`
+                    : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivePreviewCert(null)}
+                aria-label="Close certificate preview"
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {activePreviewCert.fileUrl && (
+              <div className="rounded-2xl overflow-hidden bg-black max-h-[65vh] flex items-center justify-center border border-white/10">
+                {activePreviewCert.fileType === 'pdf' ? (
+                  <iframe
+                    src={activePreviewCert.fileUrl}
+                    title={activePreviewCert.title}
+                    className="w-full h-[60vh] bg-white"
+                  />
+                ) : (
+                  <OptimizedImage
+                    src={activePreviewCert.fileUrl}
+                    alt={activePreviewCert.title}
+                    priority
+                    className="max-h-[60vh] w-auto object-contain"
+                  />
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <span className="text-xs text-[#B7FF00] font-mono">
+                {activePreviewCert.credentialId
+                  ? `ID: ${activePreviewCert.credentialId}`
+                  : 'Verified NITROX Credential'}
+              </span>
+              {activePreviewCert.fileUrl && (
+                <a
+                  href={activePreviewCert.fileUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold bg-[#B7FF00] text-[#050814]"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Open Original File</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

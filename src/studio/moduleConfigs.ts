@@ -402,6 +402,13 @@ export const CRUD_MODULES: Record<string, CrudModuleConfig> = {
       { key: 'title', label: 'Certificate Title', type: 'text', required: true },
       { key: 'issuing_organization', label: 'Issuing Organization', type: 'text', required: true },
       {
+        key: 'team_member_id',
+        label: 'Team Member (Optional)',
+        type: 'select',
+        relationTable: 'team_members',
+        relationLabelKey: 'full_name',
+      },
+      {
         key: 'category',
         label: 'Category',
         type: 'select',

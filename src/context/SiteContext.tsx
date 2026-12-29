@@ -343,6 +343,11 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
             { event: '*', schema: 'public', table: 'about_agency_cms' },
             scheduleRefresh
           )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'certificates' },
+            scheduleRefresh
+          )
           .subscribe();
       } catch {
         // Ignore if Realtime is unavailable in current browser environment

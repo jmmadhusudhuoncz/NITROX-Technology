@@ -636,6 +636,9 @@ export function normalizeRowFromLiveDb(
       } else if (!row.file_type || !['image', 'pdf', 'link'].includes(String(row.file_type))) {
         row.file_type = certUrlStr ? 'image' : row.verification_url ? 'link' : 'image';
       }
+      row.team_member_id = row.team_member_id ? String(row.team_member_id).trim() : null;
+      row.team_member_name = row.team_member_name ? String(row.team_member_name).trim() : null;
+      row.team_member_slug = row.team_member_slug ? String(row.team_member_slug).trim() : null;
       break;
     }
     case 'experience_milestones':
@@ -1110,6 +1113,18 @@ export function buildAdaptivePayloads(
         : !urlStr && clean.verification_url
         ? 'link'
         : 'image';
+      const teamMemberId =
+        clean.team_member_id && String(clean.team_member_id).trim()
+          ? String(clean.team_member_id).trim()
+          : null;
+      const teamMemberName =
+        clean.team_member_name && String(clean.team_member_name).trim()
+          ? String(clean.team_member_name).trim()
+          : null;
+      const teamMemberSlug =
+        clean.team_member_slug && String(clean.team_member_slug).trim()
+          ? String(clean.team_member_slug).trim()
+          : null;
       const liveCorePayload: Record<string, unknown> = {
         title: String(clean.title || 'Verified Certificate').trim(),
         issuing_organization: String(clean.issuing_organization || 'Accredited Organization').trim(),
@@ -1126,6 +1141,9 @@ export function buildAdaptivePayloads(
       const extendedPayload: Record<string, unknown> = {
         ...liveCorePayload,
         expiration_date: clean.expiration_date ? String(clean.expiration_date).trim() : null,
+        team_member_id: teamMemberId,
+        team_member_name: teamMemberName,
+        team_member_slug: teamMemberSlug,
         updated_at: new Date().toISOString(),
       };
       return { extendedPayload, liveCorePayload };

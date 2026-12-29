@@ -1334,6 +1334,9 @@ export interface Certificate {
   verification_url: string | null;
   description: string | null;
   category: string;
+  team_member_id?: string | null;
+  team_member_name?: string | null;
+  team_member_slug?: string | null;
   display_order: number;
   is_published: boolean;
   created_at: string;

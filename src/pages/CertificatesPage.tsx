@@ -8,12 +8,18 @@ import {
   Sparkles,
   X,
   Eye,
+  UserCheck,
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { OptimizedImage } from '../components/OptimizedImage';
 import { resolveSectionSlotVisualUrl } from '../utils/visualAssetAudit';
 import { withBasePath } from '../utils/basePath';
+import { resolveMemberCanonicalSlug } from '../utils/memberProfile';
+import {
+  filterCertificatesByMember,
+  resolveCertificateHolderMember,
+} from '../utils/memberCertificates';
 import { useSectionLoadState } from '../hooks/useDelayedSkeleton';
 import {
   SectionEmptyCard,
@@ -48,12 +54,14 @@ function resolveDirectFileHref(rawUrl: string): string {
 export function CertificatesPage({ onNavigate }: CertificatesPageProps) {
   const {
     certificates,
+    teamMembers,
     sectionMedia,
     initialLoading,
     dataError,
     refreshBundle,
   } = useSite();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [selectedMemberKey, setSelectedMemberKey] = useState<string>('all');
   const [activeCertificate, setActiveCertificate] = useState<Certificate | null>(
     null
   );
@@ -77,12 +85,34 @@ export function CertificatesPage({ onNavigate }: CertificatesPageProps) {
     [certificates]
   );
 
+  const memberFilterOptions = useMemo(() => {
+    const holders = new Map<string, string>();
+    for (const cert of publishedCertificates) {
+      const matched = resolveCertificateHolderMember(cert, teamMembers);
+      if (matched) {
+        holders.set(matched.id, matched.full_name);
+      } else if (cert.team_member_name) {
+        const key = cert.team_member_slug || cert.team_member_name;
+        holders.set(key, cert.team_member_name);
+      }
+    }
+    return Array.from(holders.entries()).map(([key, label]) => ({
+      key,
+      label,
+    }));
+  }, [publishedCertificates, teamMembers]);
+
   const filteredCertificates = useMemo(() => {
-    if (selectedCategory === 'All') return publishedCertificates;
-    return publishedCertificates.filter(
+    const byMember = filterCertificatesByMember(
+      publishedCertificates,
+      teamMembers,
+      selectedMemberKey
+    );
+    if (selectedCategory === 'All') return byMember;
+    return byMember.filter(
       (c) => (c.category || '').toLowerCase() === selectedCategory.toLowerCase()
     );
-  }, [publishedCertificates, selectedCategory]);
+  }, [publishedCertificates, teamMembers, selectedMemberKey, selectedCategory]);
 
   const certLoadState = useSectionLoadState({
     isLoading: initialLoading,
@@ -127,23 +157,58 @@ export function CertificatesPage({ onNavigate }: CertificatesPageProps) {
           </div>
         </ScrollReveal>
 
-        {/* Category Filter Tabs */}
+        {/* Category Filter Tabs (+ Member Holder Filter when member certificates exist) */}
         <ScrollReveal delayMs={60}>
-          <div className="flex flex-wrap items-center gap-2">
-            {CERTIFICATE_CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 rounded-full text-xs font-mono font-bold transition-all duration-300 ${
-                  selectedCategory === cat
-                    ? 'bg-[#164BFF] text-white shadow-sm'
-                    : 'bg-[#F4F7FF] border border-[#050814]/10 text-[#050814]/80 hover:border-[#164BFF] hover:text-[#164BFF]'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {CERTIFICATE_CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-4 py-2 rounded-full text-xs font-mono font-bold transition-all duration-300 ${
+                    selectedCategory === cat
+                      ? 'bg-[#164BFF] text-white shadow-sm'
+                      : 'bg-[#F4F7FF] border border-[#050814]/10 text-[#050814]/80 hover:border-[#164BFF] hover:text-[#164BFF]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {memberFilterOptions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#050814]/60 mr-1">
+                  Team Member:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMemberKey('all')}
+                  className={`px-3 py-1 rounded-full text-[11px] font-mono font-bold transition-colors ${
+                    selectedMemberKey === 'all'
+                      ? 'bg-[#050814] text-[#B7FF00]'
+                      : 'bg-[#F4F7FF] border border-[#050814]/10 text-[#050814]/75 hover:border-[#164BFF]'
+                  }`}
+                >
+                  All Holders
+                </button>
+                {memberFilterOptions.map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setSelectedMemberKey(opt.key)}
+                    className={`px-3 py-1 rounded-full text-[11px] font-mono font-bold transition-colors ${
+                      selectedMemberKey === opt.key
+                        ? 'bg-[#050814] text-[#B7FF00]'
+                        : 'bg-[#F4F7FF] border border-[#050814]/10 text-[#050814]/75 hover:border-[#164BFF]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </ScrollReveal>
 
@@ -222,6 +287,34 @@ export function CertificatesPage({ onNavigate }: CertificatesPageProps) {
                         Issued by {cert.issuing_organization}
                       </p>
 
+                      {(() => {
+                        const holder = resolveCertificateHolderMember(
+                          cert,
+                          teamMembers
+                        );
+                        const holderName =
+                          holder?.full_name || cert.team_member_name;
+                        const holderSlug = holder
+                          ? resolveMemberCanonicalSlug(holder)
+                          : cert.team_member_slug || '';
+                        if (!holderName) return null;
+                        return holderSlug ? (
+                          <button
+                            type="button"
+                            onClick={() => onNavigate(`/team/${holderSlug}`)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#050814]/5 hover:bg-[#164BFF]/10 border border-[#050814]/10 text-[11px] font-mono font-semibold text-[#050814] cursor-pointer transition-colors"
+                          >
+                            <UserCheck className="w-3 h-3 text-[#164BFF]" />
+                            <span>{holderName}</span>
+                          </button>
+                        ) : (
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#050814]/5 border border-[#050814]/10 text-[11px] font-mono font-semibold text-[#050814]">
+                            <UserCheck className="w-3 h-3 text-[#164BFF]" />
+                            <span>{holderName}</span>
+                          </div>
+                        );
+                      })()}
+
                       {(cert.credential_id || cert.expiration_date) && (
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-[#050814]/65">
                           {cert.credential_id && (
@@ -276,12 +369,15 @@ export function CertificatesPage({ onNavigate }: CertificatesPageProps) {
               );
             })}
           </div>
-        ) : publishedCertificates.length > 0 && selectedCategory !== 'All' ? (
+        ) : publishedCertificates.length > 0 && (selectedCategory !== 'All' || selectedMemberKey !== 'all') ? (
           <SectionEmptyCard
-            title={`No certificates published under ${selectedCategory}`}
-            description="Switch back to All Categories to view all verified agency and specialist certifications."
+            title="No certificates match the active filter"
+            description="Switch back to All Categories and All Holders to view all verified agency and specialist certifications."
             actionLabel="Show All Certificates"
-            onAction={() => setSelectedCategory('All')}
+            onAction={() => {
+              setSelectedCategory('All');
+              setSelectedMemberKey('all');
+            }}
             variant="light"
             testId="certificates-filter-empty"
           />

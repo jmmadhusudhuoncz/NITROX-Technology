@@ -805,6 +805,15 @@ function normalizeCertificateRow(row: Record<string, unknown>, idx: number): Cer
       ? String(normalized.verification_url)
       : null,
     description: normalized.description ? String(normalized.description) : null,
+    team_member_id: normalized.team_member_id
+      ? String(normalized.team_member_id)
+      : null,
+    team_member_name: normalized.team_member_name
+      ? String(normalized.team_member_name)
+      : null,
+    team_member_slug: normalized.team_member_slug
+      ? String(normalized.team_member_slug)
+      : null,
     display_order:
       typeof normalized.display_order === 'number'
         ? normalized.display_order

@@ -26,8 +26,10 @@ import {
   Globe,
   Layers,
   UserCheck,
+  Award,
 } from 'lucide-react';
 import { AdminHeroSpotlightManager } from './AdminHeroSpotlightManager';
+import { AdminTeamCertificatesPanel } from './AdminTeamCertificatesPanel';
 import { MemberPortfolioPage } from '../pages/MemberPortfolioPage';
 import { useSite } from '../context/SiteContext';
 import {
@@ -97,6 +99,7 @@ import { isCircularBadgeAvatar } from '../components/TeamSection';
 interface AdminTeamManagerProps {
   onChanged: () => Promise<void>;
   userRole?: string | null;
+  initialSubTab?: 'roster' | 'hero_spotlight' | 'certificates';
 }
 
 type EditFormTab =
@@ -622,9 +625,16 @@ function buildDraftMemberFromForm(form: TeamFormState): TeamMember {
   };
 }
 
-export function AdminTeamManager({ onChanged, userRole }: AdminTeamManagerProps) {
+export function AdminTeamManager({
+  onChanged,
+  userRole,
+  initialSubTab = 'roster',
+}: AdminTeamManagerProps) {
   const { projects: siteProjects } = useSite();
-  const [activeSubTab, setActiveSubTab] = useState<'roster' | 'hero_spotlight'>('roster');
+  const [activeSubTab, setActiveSubTab] = useState<
+    'roster' | 'hero_spotlight' | 'certificates'
+  >(initialSubTab);
+  const [certFocusMemberId, setCertFocusMemberId] = useState<string | null>(null);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [allowlist, setAllowlist] = useState<AdminRoleAllowlistItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -635,11 +645,16 @@ export function AdminTeamManager({ onChanged, userRole }: AdminTeamManagerProps)
   const [confirmDeleteMember, setConfirmDeleteMember] = useState<TeamMember | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadingCredentialId, setUploadingCredentialId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [savingAllowlist, setSavingAllowlist] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(
     null
   );
+
+  useEffect(() => {
+    setActiveSubTab(initialSubTab);
+  }, [initialSubTab]);
 
   const isSuperAdmin = userRole === 'super_admin';
 
@@ -833,6 +848,59 @@ export function AdminTeamManager({ onChanged, userRole }: AdminTeamManagerProps)
     setFeedback({
       type: 'ok',
       msg: `Uploaded and verified specialist introduction video in "${upRes.bucketUsed || WEBSITE_MEDIA_BUCKET}". Click Save Specialist to publish.`,
+    });
+  };
+
+  const handleCredentialFileUpload = async (
+    entryId: string,
+    file: File | null
+  ) => {
+    if (!file || !editing) return;
+    setUploadingCredentialId(entryId);
+    setFeedback(null);
+
+    const upRes = await uploadMediaWithFallback(file, {
+      preferredBucket: WEBSITE_MEDIA_BUCKET,
+      folder: 'certificates',
+    });
+
+    if (!upRes.success || !upRes.publicUrl) {
+      setUploadingCredentialId(null);
+      setFeedback({
+        type: 'err',
+        msg: upRes.error || 'Credential file upload failed.',
+      });
+      return;
+    }
+
+    const reachCheck = await verifyUploadedMediaReachable(upRes.publicUrl);
+    setUploadingCredentialId(null);
+
+    if (!reachCheck.reachable) {
+      await deleteMediaFromStorage(upRes.publicUrl);
+      setFeedback({
+        type: 'err',
+        msg:
+          reachCheck.error ||
+          'Uploaded credential URL could not be verified as publicly readable.',
+      });
+      return;
+    }
+
+    setEditing((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        education_entries: prev.education_entries.map((item) =>
+          item.id === entryId
+            ? { ...item, credential_url: upRes.publicUrl || '' }
+            : item
+        ),
+      };
+    });
+    setFeedback({
+      type: 'ok',
+      msg: `Uploaded credential file to "${upRes.bucketUsed || WEBSITE_MEDIA_BUCKET}". Click Save Department Specialist to publish.`,
     });
   };
 
@@ -1173,10 +1241,32 @@ export function AdminTeamManager({ onChanged, userRole }: AdminTeamManagerProps)
           <Sparkles className="w-3.5 h-3.5" />
           <span>Hero 6s Spotlight System</span>
         </button>
+        <button
+          type="button"
+          data-testid="team-tab-certificates"
+          onClick={() => setActiveSubTab('certificates')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+            activeSubTab === 'certificates'
+              ? 'bg-[#B7FF00] text-[#050814]'
+              : 'bg-white/5 text-[#9AA7B4] hover:text-white border border-white/10'
+          }`}
+        >
+          <Award className="w-3.5 h-3.5" />
+          <span>Certificates &amp; Credentials</span>
+        </button>
       </div>
 
       {activeSubTab === 'hero_spotlight' ? (
         <AdminHeroSpotlightManager
+          onChanged={async () => {
+            await loadMembersAndRoles();
+            await onChanged();
+          }}
+        />
+      ) : activeSubTab === 'certificates' ? (
+        <AdminTeamCertificatesPanel
+          members={members}
+          initialMemberId={certFocusMemberId}
           onChanged={async () => {
             await loadMembersAndRoles();
             await onChanged();
@@ -2780,17 +2870,38 @@ export function AdminTeamManager({ onChanged, userRole }: AdminTeamManagerProps)
                             placeholder="Year / Period (optional)"
                             className="px-3 py-1.5 rounded-lg bg-[#111820] border border-white/15 text-xs text-white"
                           />
-                          <input
-                            type="url"
-                            value={entry.credential_url || ''}
-                            onChange={(e) => {
-                              const next = [...editing.education_entries];
-                              next[idx] = { ...entry, credential_url: e.target.value };
-                              setEditing({ ...editing, education_entries: next });
-                            }}
-                            placeholder="Credential verification URL (optional)"
-                            className="px-3 py-1.5 rounded-lg bg-[#111820] border border-white/15 text-xs text-white"
-                          />
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="url"
+                              value={entry.credential_url || ''}
+                              onChange={(e) => {
+                                const next = [...editing.education_entries];
+                                next[idx] = { ...entry, credential_url: e.target.value };
+                                setEditing({ ...editing, education_entries: next });
+                              }}
+                              placeholder="Credential URL or upload Image/PDF"
+                              className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-[#111820] border border-white/15 text-xs text-white"
+                            />
+                            <label className="px-2.5 py-1.5 rounded-lg bg-[#164BFF] hover:bg-[#123FE0] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0">
+                              <Upload className="w-3 h-3 text-[#B7FF00]" />
+                              <span>
+                                {uploadingCredentialId === entry.id
+                                  ? 'Uploading...'
+                                  : 'Upload'}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf"
+                                onChange={(e) =>
+                                  void handleCredentialFileUpload(
+                                    entry.id,
+                                    e.target.files?.[0] || null
+                                  )
+                                }
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
                         </div>
 
                         <input
@@ -3076,6 +3187,18 @@ export function AdminTeamManager({ onChanged, userRole }: AdminTeamManagerProps)
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCertFocusMemberId(member.id);
+                            setActiveSubTab('certificates');
+                          }}
+                          title={`Certificates & Credentials for ${member.full_name}`}
+                          aria-label={`Upload or manage certificates for ${member.full_name}`}
+                          className="p-2 rounded-lg bg-[#B7FF00]/15 hover:bg-[#B7FF00] text-[#B7FF00] hover:text-[#080D12] cursor-pointer"
+                        >
+                          <Award className="w-3.5 h-3.5" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => void openPreviewForMember(member)}

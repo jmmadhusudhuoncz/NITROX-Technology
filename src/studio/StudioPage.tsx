@@ -1469,13 +1469,20 @@ export function StudioPage({
               />
             )}
 
-            {/* 06. Teams Management */}
-            {userRole === 'super_admin' && activeModule === 'team_manager' && (
-              <AdminTeamManager
-                onChanged={silentRefreshBundle}
-                userRole={userRole}
-              />
-            )}
+            {/* 06. Teams Management (+ Certificates & Credentials shortcut) */}
+            {userRole === 'super_admin' &&
+              (activeModule === 'team_manager' ||
+                activeModule === 'certificates_manager') && (
+                <AdminTeamManager
+                  onChanged={silentRefreshBundle}
+                  userRole={userRole}
+                  initialSubTab={
+                    activeModule === 'certificates_manager'
+                      ? 'certificates'
+                      : 'roster'
+                  }
+                />
+              )}
 
             {/* 11. Tools & Skills Management */}
             {userRole === 'super_admin' && activeModule === 'skills_manager' && (

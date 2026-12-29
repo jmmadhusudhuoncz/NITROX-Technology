@@ -21,12 +21,18 @@ test('certificates adapter preserves expiration_date, file_url, and infers PDF t
     issue_date: '2025-05-01',
     expiration_date: '2028-05-01',
     file_url: 'https://example.supabase.co/storage/v1/object/public/website-media/certs/pg-sec.pdf',
+    team_member_id: 'mem-madhu',
+    team_member_name: 'Madhu',
+    team_member_slug: 'madhu',
     is_published: true,
     display_order: 2,
   });
 
   assert.equal(row.expiration_date, '2028-05-01');
   assert.equal(row.file_type, 'pdf');
+  assert.equal(row.team_member_id, 'mem-madhu');
+  assert.equal(row.team_member_name, 'Madhu');
+  assert.equal(row.team_member_slug, 'madhu');
   assert.ok(String(row.file_url).endsWith('.pdf'));
 
   const payloads = buildAdaptivePayloads('certificates', {
@@ -36,11 +42,17 @@ test('certificates adapter preserves expiration_date, file_url, and infers PDF t
     expiration_date: '2028-06-15',
     file_url: 'https://example.com/aws-cert.pdf',
     file_type: 'pdf',
+    team_member_id: 'mem-madhu',
+    team_member_name: 'Madhu',
+    team_member_slug: 'madhu',
     display_order: 1,
     is_published: true,
   });
   assert.equal(payloads.extendedPayload.expiration_date, '2028-06-15');
   assert.equal(payloads.extendedPayload.file_type, 'pdf');
+  assert.equal(payloads.extendedPayload.team_member_id, 'mem-madhu');
+  assert.equal(payloads.extendedPayload.team_member_name, 'Madhu');
+  assert.equal(payloads.extendedPayload.team_member_slug, 'madhu');
   assert.equal(payloads.liveCorePayload.file_url, 'https://example.com/aws-cert.pdf');
 });
 
