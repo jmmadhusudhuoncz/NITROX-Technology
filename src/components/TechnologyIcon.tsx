@@ -57,9 +57,11 @@ import {
   KeyRound,
   Layers,
   LayoutGrid,
+  Lock,
   Mail,
   MessageCircle,
   MonitorSmartphone,
+  Network,
   Orbit,
   PackageCheck,
   PenTool,
@@ -67,6 +69,7 @@ import {
   Rocket,
   Satellite,
   ScanEye,
+  Shield,
   Smartphone,
   Sparkles,
   TerminalSquare,
@@ -292,6 +295,21 @@ const CUSTOM_BRAND_SVGS: Record<string, IconComponentType> = {
       />
     </svg>
   ),
+  BrandCloudflare: ({ size = 22, color = '#F38020', className, style }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} style={style}>
+      <path
+        d="M17.6 16.8H5.8a3.2 3.2 0 01-.5-6.4 4.6 4.6 0 018.8-1.4 3.4 3.4 0 013.6 2.2 2.8 2.8 0 01-.1 5.6z"
+        fill={color}
+      />
+      <path d="M18.3 11.8l2.7-1.2-1.2 2.8" stroke="#FDBA74" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+  BrandNginx: ({ size = 22, color = '#009639', className, style }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} style={style}>
+      <path d="M12 2.2L3.5 7.1v9.8L12 21.8l8.5-4.9V7.1L12 2.2z" fill={color} />
+      <path d="M8.5 16V8l7 8V8" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
 };
 
 const SIMPLE_ICONS_MAP: Record<string, IconComponentType> = {
@@ -354,6 +372,9 @@ const LUCIDE_ICONS_MAP: Record<string, IconComponentType> = {
   Image,
   Film,
   Layers,
+  Lock,
+  Network,
+  Shield,
 };
 
 export interface TechnologyIconProps {

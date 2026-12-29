@@ -34,6 +34,7 @@ import {
   UserCog,
   Lock,
   Tag,
+  Calendar,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { useSite } from '../context/SiteContext';
@@ -211,6 +212,21 @@ const SuperAdminSecurityAuditView = lazyWithRetry(
     })),
   'SuperAdminSecurityAuditView'
 );
+const AdminWebsiteContentManager = lazyWithRetry(
+  () =>
+    import('./AdminWebsiteContentManager').then((m) => ({
+      default: m.AdminWebsiteContentManager,
+    })),
+  'AdminWebsiteContentManager'
+);
+const AdminDataManagementView = lazyWithRetry(
+  () =>
+    import('./AdminDataManagementView').then((m) => ({
+      default: m.AdminDataManagementView,
+    })),
+  'AdminDataManagementView'
+);
+import type { DataManagementTabId } from './AdminDataManagementView';
 
 function StudioModuleSkeleton() {
   return <AdminModuleShellSkeleton />;
@@ -256,6 +272,8 @@ export type StudioModuleId =
   | 'security_audit'
   | 'campaigns_manager'
   | 'ads_manager'
+  | 'bookings_manager'
+  | 'data_management'
   // Department Admin scoped modules
   | 'dept_dashboard'
   | 'dept_media_manager'
@@ -296,32 +314,21 @@ interface SidebarNavItem {
 }
 
 /**
- * 1. MAIN SUPER ADMIN (Madhu) — Exclusive 21-Module Navigation
+ * 1. MAIN SUPER ADMIN (Madhu) — Centralized 12-Module Navigation (01 A – 12 L)
  */
 const SUPER_ADMIN_SIDEBAR_ITEMS: SidebarNavItem[] = [
   { number: '01', id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
-  { number: '02', id: 'home_manager', label: 'Homepage Management', icon: Home },
-  { number: '03', id: 'website_content', label: 'About & Content Management', icon: FileText },
-  { number: '04', id: 'projects_manager', label: 'Projects Management', icon: FolderKanban },
-  { number: '05', id: 'services_manager', label: 'Services Management', icon: Wrench },
-  { number: '06', id: 'team_manager', label: 'Teams Management', icon: Users },
-  { number: '07', id: 'orders_manager', label: 'Orders & Booking Management', icon: ShoppingBag },
-  { number: '08', id: 'client_management', label: 'Client Management', icon: UserCheck },
-  { number: '09', id: 'contact_inquiries', label: 'Contact & Enquiries', icon: Mail },
-  { number: '10', id: 'demo_media_library', label: 'Website Media Manager', icon: Film },
-  { number: '11', id: 'skills_manager', label: 'Tools & Skills Management', icon: Cpu },
-  { number: '12', id: 'deliverables_manager', label: 'Deliverables Management', icon: PackageCheck },
-  { number: '13', id: 'notifications_manager', label: 'Notifications', icon: Bell },
-  { number: '14', id: 'activity_logs', label: 'Activity Logs', icon: Activity },
-  { number: '15', id: 'careers_manager', label: 'Careers Management', icon: Briefcase },
-  { number: '16', id: 'admin_accounts', label: 'Admin Account Management', icon: UserCog },
-  { number: '17', id: 'admin_permissions', label: 'Role & Permission Management', icon: ShieldCheck },
-  { number: '18', id: 'site_settings', label: 'Website Settings', icon: Settings },
-  { number: '19', id: 'seo_legal', label: 'SEO Management', icon: Search },
-  { number: '20', id: 'database_storage', label: 'Database & Storage Management', icon: Database },
-  { number: '21', id: 'security_audit', label: 'Security Audit', icon: ShieldAlert },
-  { number: '22', id: 'campaigns_manager', label: 'Discounts & Campaigns', icon: Tag },
-  { number: '23', id: 'ads_manager', label: 'Ads & Promotions', icon: Megaphone },
+  { number: '02', id: 'projects_manager', label: 'Project Management', icon: FolderKanban },
+  { number: '03', id: 'services_manager', label: 'Service Management', icon: Wrench },
+  { number: '04', id: 'team_manager', label: 'Team Management', icon: Users },
+  { number: '05', id: 'demo_media_library', label: 'All Pictures & Videos Management', icon: Film },
+  { number: '06', id: 'campaigns_manager', label: 'Discounts Management', icon: Tag },
+  { number: '07', id: 'ads_manager', label: 'Ads Management', icon: Megaphone },
+  { number: '08', id: 'orders_manager', label: 'Order Management', icon: ShoppingBag },
+  { number: '09', id: 'bookings_manager', label: 'Booking Management', icon: Calendar },
+  { number: '10', id: 'contact_inquiries', label: 'Contact & Enquiries', icon: Mail },
+  { number: '11', id: 'client_management', label: 'Client Management', icon: UserCheck },
+  { number: '12', id: 'data_management', label: 'Data Management', icon: Database },
 ];
 
 /**
@@ -397,6 +404,7 @@ export function StudioPage({
 }) {
   const {
     schemaStatus,
+    skillCategories,
     refreshBundle,
     isRefreshing,
     lastRefreshedAt,
@@ -452,7 +460,10 @@ export function StudioPage({
   }, [isRefreshing, refreshBundle]);
 
   // Sub-tab selectors for composite Super Admin modules
+  const [dataManagementTab, setDataManagementTab] =
+    useState<DataManagementTabId>('website_content');
   const [contentTab, setContentTab] = useState<
+    | 'copy_cms'
     | 'about_agency_cms'
     | 'pages'
     | 'page_sections'
@@ -462,7 +473,7 @@ export function StudioPage({
     | 'testimonials'
     | 'faqs'
     | 'cta'
-  >('about_agency_cms');
+  >('copy_cms');
   const [homeTab, setHomeTab] = useState<'sections_14' | 'hero_brand'>('sections_14');
   const [navTab, setNavTab] = useState<'nav_items' | 'footer'>('nav_items');
   const [servicesTab, setServicesTab] = useState<'services' | 'service_categories'>('services');
@@ -1232,6 +1243,7 @@ export function StudioPage({
                 <div className="flex flex-wrap items-center gap-2 border-b border-[#E5E7EB] pb-3">
                   {(
                     [
+                      { id: 'copy_cms', label: 'Website Copy & Official Content CMS' },
                       { id: 'about_agency_cms', label: 'About Agency CMS' },
                       { id: 'pages', label: 'Website Pages' },
                       { id: 'page_sections', label: 'Page Sections' },
@@ -1258,6 +1270,9 @@ export function StudioPage({
                   ))}
                 </div>
 
+                {contentTab === 'copy_cms' && (
+                  <AdminWebsiteContentManager onChanged={silentRefreshBundle} />
+                )}
                 {contentTab === 'about_agency_cms' && (
                   <AdminAboutAgencyManager onChanged={silentRefreshBundle} />
                 )}
@@ -1475,7 +1490,7 @@ export function StudioPage({
                         : 'bg-[#F5F5F5] text-[#4B5563] hover:text-[#111111] border border-[#E5E7EB]'
                     }`}
                   >
-                    Tools &amp; Technology Icons (14 Categories)
+                    Tools &amp; Technology Icons ({skillCategories.length || 15} Categories)
                   </button>
                   <button
                     type="button"
@@ -1554,9 +1569,25 @@ export function StudioPage({
               />
             )}
 
-            {/* 07. Orders & Booking Management */}
+            {/* 08. Order Management */}
             {userRole === 'super_admin' && activeModule === 'orders_manager' && (
               <AdminOrdersManager key="orders" initialSection="orders" />
+            )}
+
+            {/* 09. Booking Management */}
+            {userRole === 'super_admin' && activeModule === 'bookings_manager' && (
+              <AdminOrdersManager key="bookings" initialSection="bookings" />
+            )}
+
+            {/* 12. Centralized Data Management */}
+            {userRole === 'super_admin' && activeModule === 'data_management' && (
+              <AdminDataManagementView
+                initialTab={dataManagementTab}
+                currentUserId={sessionUser.id}
+                currentUserEmail={sessionUser.email || ''}
+                onChanged={silentRefreshBundle}
+                onSelectModule={(m: string) => selectModule(m as StudioModuleId)}
+              />
             )}
 
             {/* Quotations (Super Admin shortcut) */}

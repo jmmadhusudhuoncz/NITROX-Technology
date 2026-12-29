@@ -16,7 +16,8 @@ import { OptimizedImage } from '../components/OptimizedImage';
 import { TechnologyIcon } from '../components/TechnologyIcon';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { BASELINE_DEVELOPMENT_STEPS } from '../data/baselineShowcase';
-import { resolveSectionSlotMedia } from '../utils/visualAssetAudit';
+import { resolveSectionSlotVisualUrl } from '../utils/visualAssetAudit';
+import { resolveWebsiteContent } from '../utils/websiteContentConfig';
 import { useSectionLoadState } from '../hooks/useDelayedSkeleton';
 import {
   SectionEmptyCard,
@@ -31,16 +32,30 @@ interface DevelopmentPageProps {
 
 const STEP_ICONS = [Compass, FileText, Palette, Code2, ShieldCheck, Rocket, Wrench];
 
+const DEV_MODULE_FALLBACK_VISUALS = [
+  '/assets/agency/software-engineering.jpg',
+  '/assets/agency/3d-game-studio.jpg',
+  '/assets/agency/uiux-brand-design.jpg',
+  '/assets/agency/robotics-cloud-network.jpg',
+];
+
 export function DevelopmentPage({ onNavigate }: DevelopmentPageProps) {
   const { developmentSections, settings, sectionMedia, initialLoading, dataError, refreshBundle } = useSite();
+  const websiteCopy = useMemo(() => resolveWebsiteContent(settings), [settings]);
   const devLoadState = useSectionLoadState({
     isLoading: initialLoading,
     hasData: developmentSections.length > 0,
     error: dataError,
   });
   const [activeStageIdx, setActiveStageIdx] = useState(0);
-  const heroSlotMedia = useMemo(
-    () => resolveSectionSlotMedia('why_nitrox', 'development_hero', sectionMedia),
+  const devHeroImage = useMemo(
+    () =>
+      resolveSectionSlotVisualUrl(
+        'why_nitrox',
+        'development_hero',
+        sectionMedia,
+        '/assets/agency/working-process.jpg'
+      ),
     [sectionMedia]
   );
 
@@ -63,12 +78,12 @@ export function DevelopmentPage({ onNavigate }: DevelopmentPageProps) {
         {/* Royal Blue Hero */}
         <ScrollReveal>
           <div className="relative overflow-hidden rounded-[32px] bg-[#164BFF] text-white p-7 sm:p-10 lg:p-12 shadow-[0_24px_65px_rgba(22, 75, 255,0.32)]">
-            {heroSlotMedia?.media_url && (
+            {devHeroImage && (
               <OptimizedImage
-                src={heroSlotMedia.media_url}
+                src={devHeroImage}
                 alt=""
                 referrerPolicy="no-referrer"
-                className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-15"
+                className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-20"
               />
             )}
             <div
@@ -78,14 +93,14 @@ export function DevelopmentPage({ onNavigate }: DevelopmentPageProps) {
             <div className="relative z-10 space-y-4 max-w-3xl">
               <div className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.2em] text-[#B7FF00]">
                 <Sparkles className="w-3.5 h-3.5 text-[#B7FF00]" />
-                <span>END-TO-END ENGINEERING PIPELINE</span>
+                <span>{websiteCopy.development_eyebrow}</span>
               </div>
               <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight uppercase text-white">
                 FROM IDEA TO{' '}
                 <span className="nitrox-highlight-word">WORKING PRODUCT.</span>
               </h1>
               <p className="text-sm sm:text-base leading-relaxed text-white/90">
-                Every NITROX Technologies project follows our structured{' '}
+                Every NITROX Technology project follows our structured{' '}
                 {workflowStages.length}-stage engineering workflow—ensuring architectural
                 clarity, database security, and responsive visual polish at every step.
               </p>
@@ -202,7 +217,7 @@ export function DevelopmentPage({ onNavigate }: DevelopmentPageProps) {
                 ENGINEERING DOMAINS &amp; ARCHITECTURE.
               </h2>
               <p className="text-sm text-[#050814]/70 mt-1">
-                Technical capabilities powering NITROX Technologies digital products.
+                Technical capabilities powering NITROX Technology digital products.
               </p>
             </div>
           </ScrollReveal>
@@ -232,21 +247,44 @@ export function DevelopmentPage({ onNavigate }: DevelopmentPageProps) {
             />
           ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {developmentSections.map((sec, idx) => (
+            {developmentSections.map((sec, idx) => {
+              const moduleVisual =
+                sec.image_url ||
+                DEV_MODULE_FALLBACK_VISUALS[idx % DEV_MODULE_FALLBACK_VISUALS.length];
+              return (
               <ScrollReveal key={sec.id} delayMs={(idx % 2) * 85}>
-                <div className="h-full editorial-card rounded-3xl p-6 flex flex-col justify-between space-y-5">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-extrabold text-white bg-[#164BFF] px-3 py-1 rounded-full">
-                        MODULE {String(idx + 1).padStart(2, '0')}
-                      </span>
-                    </div>
-                    <h3 className="font-display text-xl font-extrabold text-[#050814]">
-                      {sec.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-[#050814]/75 leading-relaxed">
-                      {sec.full_description || sec.short_description}
-                    </p>
+                <div className="h-full editorial-card rounded-3xl overflow-hidden flex flex-col justify-between">
+                  <div>
+                    {moduleVisual && (
+                      <div className="relative h-40 bg-[#050814] overflow-hidden">
+                        <OptimizedImage
+                          src={moduleVisual}
+                          alt={sec.title}
+                          smoothReveal
+                          withSkeleton
+                          sizes="(max-width: 768px) 100vw, 580px"
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#050814]/80 via-transparent to-transparent" />
+                        <span className="absolute top-3 left-3 font-mono text-xs font-extrabold text-white bg-[#164BFF] px-3 py-1 rounded-full shadow">
+                          MODULE {String(idx + 1).padStart(2, '0')}
+                        </span>
+                      </div>
+                    )}
+                    <div className="p-6 space-y-3">
+                      {!moduleVisual && (
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-xs font-extrabold text-white bg-[#164BFF] px-3 py-1 rounded-full">
+                            MODULE {String(idx + 1).padStart(2, '0')}
+                          </span>
+                        </div>
+                      )}
+                      <h3 className="font-display text-xl font-extrabold text-[#050814]">
+                        {sec.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#050814]/75 leading-relaxed">
+                        {sec.full_description || sec.short_description}
+                      </p>
 
                     {sec.highlights && sec.highlights.length > 0 && (
                       <ul className="space-y-1.5 pt-1">
@@ -261,9 +299,10 @@ export function DevelopmentPage({ onNavigate }: DevelopmentPageProps) {
                         ))}
                       </ul>
                     )}
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[#050814]/10">
+                  <div className="px-6 pb-6 flex flex-wrap gap-1.5 pt-3 border-t border-[#050814]/10">
                     {(sec.technologies || []).map((t) => (
                       <span
                         key={t}
@@ -276,7 +315,8 @@ export function DevelopmentPage({ onNavigate }: DevelopmentPageProps) {
                   </div>
                 </div>
               </ScrollReveal>
-            ))}
+              );
+            })}
           </div>
           )}
         </section>
@@ -289,7 +329,7 @@ export function DevelopmentPage({ onNavigate }: DevelopmentPageProps) {
                 Ready to Move From Stage 01 Discover to Production Launch?
               </h2>
               <p className="text-xs sm:text-sm text-white/85">
-                Submit your project brief and timeline to start engineering with NITROX Technologies.
+                Submit your project brief and timeline to start engineering with NITROX Technology.
               </p>
             </div>
             <button

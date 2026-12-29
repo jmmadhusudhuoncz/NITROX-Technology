@@ -33,6 +33,8 @@ import { useOnlineStatus } from '../hooks/usePWA';
 import { requireOnlineForAction } from '../utils/pwaHelpers';
 import { useDelayedSkeleton } from '../hooks/useDelayedSkeleton';
 import { ClientPortalTrackerSkeleton } from '../components/NitroxSkeletons';
+import { useSite } from '../context/SiteContext';
+import { resolveWebsiteContent } from '../utils/websiteContentConfig';
 
 interface ClientPortalPageProps {
   onNavigate: (path: string) => void;
@@ -83,6 +85,8 @@ function formatMoney(amount: number, currency = 'USD'): string {
 }
 
 export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
+  const { settings } = useSite();
+  const portalContent = resolveWebsiteContent(settings);
   const isOnline = useOnlineStatus();
   const [referenceCodeInput, setReferenceCodeInput] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -237,11 +241,10 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
                   <span>NO ACCOUNT REQUIRED · PRIVATE REQUEST TRACKING</span>
                 </div>
                 <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
-                  Track Your NITROX Request &amp; Quotation
+                  {portalContent.portal_page_title}
                 </h1>
                 <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
-                  Enter the Reference Code and private Tracking Secret issued when you submitted
-                  your Service Order, Specialist Booking, or Custom Project Request.
+                  {portalContent.portal_page_subtitle}
                 </p>
               </div>
 
@@ -282,7 +285,7 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
                   Verify Request Credentials
                 </h2>
                 <p className="text-xs text-slate-600">
-                  Both your Reference Code and private Tracking Secret are required to unlock status updates.
+                  {portalContent.portal_lookup_instruction}
                 </p>
               </div>
             </div>

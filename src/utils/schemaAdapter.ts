@@ -435,6 +435,9 @@ export function normalizeRowFromLiveDb(
         : [];
       row.deliverables = delivs;
       row.features = delivs;
+      row.client_benefits = Array.isArray(row.client_benefits)
+        ? row.client_benefits
+        : [];
       row.technologies = Array.isArray(row.technologies) ? row.technologies : [];
       row.cta_label = String(row.cta_label || 'Order This Service');
       row.cta_href = String(row.cta_href || '/order');
@@ -616,23 +619,55 @@ export function normalizeRowFromLiveDb(
     case 'certificates': {
       const rawCertUrl = row.file_url || row.image_url || row.certificate_url || null;
       if (rawCertUrl) {
-        const resolvedCertUrl = resolveWebsiteMediaUrl(String(rawCertUrl));
+        const resolvedCertUrl = resolveWebsiteMediaUrl(String(rawCertUrl), WEBSITE_MEDIA_BUCKET);
         row.file_url = resolvedCertUrl;
         row.image_url = resolvedCertUrl;
         row.certificate_url = resolvedCertUrl;
+      } else {
+        row.file_url = null;
       }
-      if (!row.file_type) {
-        row.file_type =
-          typeof row.file_url === 'string' && /\.pdf(\?.*)?$/i.test(row.file_url)
-            ? 'pdf'
-            : 'image';
+      row.expiration_date = row.expiration_date ? String(row.expiration_date) : null;
+      const certUrlStr = typeof row.file_url === 'string' ? row.file_url : '';
+      const isPdfUrl =
+        certUrlStr.startsWith('data:application/pdf') ||
+        /\.pdf(\?.*)?$/i.test(certUrlStr);
+      if (isPdfUrl) {
+        row.file_type = 'pdf';
+      } else if (!row.file_type || !['image', 'pdf', 'link'].includes(String(row.file_type))) {
+        row.file_type = certUrlStr ? 'image' : row.verification_url ? 'link' : 'image';
       }
       break;
     }
-    case 'blog_posts':
-    case 'agency_solutions': {
+    case 'experience_milestones':
+    case 'development_sections': {
+      if (row.image_url) {
+        row.image_url = resolveWebsiteMediaUrl(String(row.image_url), WEBSITE_MEDIA_BUCKET);
+      }
+      break;
+    }
+    case 'blog_posts': {
       if (row.cover_image) {
-        row.cover_image = resolveWebsiteMediaUrl(String(row.cover_image));
+        row.cover_image = resolveWebsiteMediaUrl(String(row.cover_image), WEBSITE_MEDIA_BUCKET);
+      }
+      break;
+    }
+    case 'agency_solutions': {
+      const summary = String(row.summary || row.description || '');
+      row.summary = summary;
+      row.description = summary;
+      const specialist = String(row.specialist_name || row.target_audience || 'NITROX Specialist Team');
+      row.specialist_name = specialist;
+      row.target_audience = String(row.target_audience || specialist);
+      const delivs = Array.isArray(row.deliverables)
+        ? row.deliverables
+        : Array.isArray(row.key_deliverables)
+        ? row.key_deliverables
+        : [];
+      row.deliverables = delivs;
+      row.key_deliverables = delivs;
+      row.technologies = Array.isArray(row.technologies) ? row.technologies : [];
+      if (row.cover_image) {
+        row.cover_image = resolveWebsiteMediaUrl(String(row.cover_image), WEBSITE_MEDIA_BUCKET);
       }
       break;
     }
@@ -808,6 +843,9 @@ export function buildAdaptivePayloads(
         video_url: clean.video_url || null,
         detailed_description: fullDesc,
         deliverables: featuresVal,
+        client_benefits: Array.isArray(clean.client_benefits)
+          ? clean.client_benefits
+          : [],
         technologies: Array.isArray(clean.technologies) ? clean.technologies : [],
         cta_label: clean.cta_label || 'Order This Service',
         cta_href: clean.cta_href || '/order',
@@ -1054,6 +1092,45 @@ export function buildAdaptivePayloads(
       return { extendedPayload, liveCorePayload };
     }
 
+    case 'certificates': {
+      const rawCertUrl = clean.file_url || clean.image_url || clean.certificate_url || null;
+      const resolvedUrl = rawCertUrl
+        ? resolveWebsiteMediaUrl(String(rawCertUrl), WEBSITE_MEDIA_BUCKET)
+        : null;
+      const urlStr = resolvedUrl || '';
+      const isPdfUrl =
+        urlStr.startsWith('data:application/pdf') ||
+        /\.pdf(\?.*)?$/i.test(urlStr);
+      const inferredFileType = isPdfUrl
+        ? 'pdf'
+        : clean.file_type === 'pdf' ||
+          clean.file_type === 'link' ||
+          clean.file_type === 'image'
+        ? clean.file_type
+        : !urlStr && clean.verification_url
+        ? 'link'
+        : 'image';
+      const liveCorePayload: Record<string, unknown> = {
+        title: String(clean.title || 'Verified Certificate').trim(),
+        issuing_organization: String(clean.issuing_organization || 'Accredited Organization').trim(),
+        category: String(clean.category || 'Programming'),
+        issue_date: clean.issue_date ? String(clean.issue_date).trim() : null,
+        credential_id: clean.credential_id ? String(clean.credential_id).trim() : null,
+        file_url: resolvedUrl,
+        file_type: inferredFileType,
+        verification_url: clean.verification_url ? String(clean.verification_url).trim() : null,
+        description: clean.description ? String(clean.description).trim() : null,
+        display_order: Number(clean.display_order) || 1,
+        is_published: clean.is_published !== false,
+      };
+      const extendedPayload: Record<string, unknown> = {
+        ...liveCorePayload,
+        expiration_date: clean.expiration_date ? String(clean.expiration_date).trim() : null,
+        updated_at: new Date().toISOString(),
+      };
+      return { extendedPayload, liveCorePayload };
+    }
+
     case 'asset_library':
     case 'media_assets': {
       const nameVal = String(clean.title || clean.name || clean.file_name || 'Asset');
@@ -1152,6 +1229,84 @@ export function buildAdaptivePayloads(
         ai_model: clean.ai_model ? String(clean.ai_model) : null,
         ai_prompt: clean.ai_prompt ? String(clean.ai_prompt) : null,
         version_number: typeof clean.version_number === 'number' ? clean.version_number : 1,
+      };
+      return { extendedPayload, liveCorePayload };
+    }
+
+    case 'agency_solutions': {
+      const titleVal = String(clean.title || 'Agency Solution').trim();
+      const summaryVal = String(clean.summary || clean.description || '').trim();
+      const specialistVal = String(clean.specialist_name || clean.target_audience || 'Madhu').trim();
+      const delivsVal = Array.isArray(clean.deliverables)
+        ? clean.deliverables
+        : Array.isArray(clean.key_deliverables)
+        ? clean.key_deliverables
+        : [];
+      const coverVal = clean.cover_image
+        ? resolveWebsiteMediaUrl(String(clean.cover_image), WEBSITE_MEDIA_BUCKET)
+        : null;
+      const liveCorePayload: Record<string, unknown> = {
+        title: titleVal,
+        slug: String(clean.slug || titleVal.toLowerCase().replace(/[^a-z0-9]+/g, '-')),
+        department: String(clean.department || 'Programming & SEO'),
+        specialist_name: specialistVal,
+        tagline: clean.tagline ? String(clean.tagline) : '',
+        summary: summaryVal,
+        problem_solved: clean.problem_solved ? String(clean.problem_solved) : '',
+        deliverables: delivsVal,
+        technologies: Array.isArray(clean.technologies) ? clean.technologies : [],
+        icon_name: String(clean.icon_name || 'Layers'),
+        cover_image: coverVal,
+        cta_label: String(clean.cta_label || 'Order This Solution'),
+        display_order: Number(clean.display_order) || 1,
+        is_featured: clean.is_featured !== false,
+        is_published: clean.is_published !== false,
+      };
+      const extendedPayload: Record<string, unknown> = {
+        ...liveCorePayload,
+        description: summaryVal,
+        target_audience: clean.target_audience ? String(clean.target_audience) : specialistVal,
+        key_deliverables: delivsVal,
+        updated_at: new Date().toISOString(),
+      };
+      return { extendedPayload, liveCorePayload };
+    }
+
+    case 'development_sections': {
+      const titleVal = String(clean.title || 'Engineering Module').trim();
+      const liveCorePayload: Record<string, unknown> = {
+        title: titleVal,
+        slug: String(clean.slug || titleVal.toLowerCase().replace(/[^a-z0-9]+/g, '-')),
+        short_description: String(clean.short_description || ''),
+        full_description: clean.full_description ? String(clean.full_description) : '',
+        icon: String(clean.icon || 'Code2'),
+        image_url: clean.image_url
+          ? resolveWebsiteMediaUrl(String(clean.image_url), WEBSITE_MEDIA_BUCKET)
+          : null,
+        technologies: Array.isArray(clean.technologies) ? clean.technologies : [],
+        highlights: Array.isArray(clean.highlights) ? clean.highlights : [],
+        display_order: Number(clean.display_order) || 1,
+        is_published: clean.is_published !== false,
+      };
+      return { extendedPayload: liveCorePayload, liveCorePayload };
+    }
+
+    case 'experience_milestones': {
+      const liveCorePayload: Record<string, unknown> = {
+        title: String(clean.title || 'Milestone').trim(),
+        period_label: String(clean.period_label || 'Phase'),
+        description: String(clean.description || ''),
+        category: String(clean.category || 'Engineering'),
+        icon: String(clean.icon || 'Rocket'),
+        image_url: clean.image_url
+          ? resolveWebsiteMediaUrl(String(clean.image_url), WEBSITE_MEDIA_BUCKET)
+          : null,
+        display_order: Number(clean.display_order) || 1,
+        is_published: clean.is_published !== false,
+      };
+      const extendedPayload: Record<string, unknown> = {
+        ...liveCorePayload,
+        updated_at: new Date().toISOString(),
       };
       return { extendedPayload, liveCorePayload };
     }

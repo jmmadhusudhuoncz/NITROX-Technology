@@ -11,7 +11,9 @@ import { useSite } from '../context/SiteContext';
 import { EllipticalTechOrbit } from '../components/EllipticalTechOrbit';
 import { SkillConstellation } from '../components/SkillConstellation';
 import { TechnologyIcon, resolveTechnologyIconMeta } from '../components/TechnologyIcon';
+import { OptimizedImage } from '../components/OptimizedImage';
 import { CreativeArrowGraphic } from '../components/AgencyMotion';
+import { resolveSectionSlotVisualUrl } from '../utils/visualAssetAudit';
 import { useSectionLoadState } from '../hooks/useDelayedSkeleton';
 import {
   SectionEmptyCard,
@@ -72,12 +74,23 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ onNavigate }) => {
     skills,
     skillCategories,
     orbitSettings,
+    sectionMedia,
     initialLoading,
     dataError,
     refreshBundle,
   } = useSite();
   const [selectedCat, setSelectedCat] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const techHeroVisualUrl = useMemo(
+    () =>
+      resolveSectionSlotVisualUrl(
+        'why_nitrox',
+        'tech_ecosystem',
+        sectionMedia,
+        '/assets/agency/tech-ecosystem.jpg'
+      ),
+    [sectionMedia]
+  );
 
   const publishedCategories = useMemo(
     () => skillCategories.filter((c) => c.is_published !== false),
@@ -117,6 +130,14 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ onNavigate }) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
         {/* Royal Blue Hero Header */}
         <div className="relative overflow-hidden rounded-[32px] bg-[#164BFF] text-white p-7 sm:p-10 lg:p-12 shadow-[0_24px_65px_rgba(22, 75, 255,0.32)]">
+          {techHeroVisualUrl && (
+            <OptimizedImage
+              src={techHeroVisualUrl}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-20"
+            />
+          )}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 -right-20 w-80 h-80 rounded-full bg-[#B7FF00]/22 blur-[110px]"
@@ -153,15 +174,15 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ onNavigate }) => {
         {/* 2. Interactive 7-Domain Skill Constellation */}
         <SkillConstellation onNavigate={onNavigate} />
 
-        {/* 3. Categorized 14-Category Technology Cards */}
+        {/* 3. Categorized Technology Cards */}
         <section className="space-y-6 pt-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-[#050814]">
-                Complete 14-Category Agency Software &amp; Tools Catalog
+                Complete {publishedCategories.length || 15}-Category Agency Software &amp; Tools Catalog
               </h2>
               <p className="text-sm text-[#050814]/70 mt-1">
-                Every tool displays its official brand vector logo, honest usage status, assigned team specialists, and related agency projects.
+                Every tool displays its official brand vector logo, active workflow status, assigned team specialists, and related agency projects.
               </p>
             </div>
 
@@ -178,7 +199,7 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          {/* Category Filter Tabs (All 14 categories) */}
+          {/* Category Filter Tabs */}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

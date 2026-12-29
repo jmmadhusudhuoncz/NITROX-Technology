@@ -396,6 +396,8 @@ export const SUPER_ADMIN_EXCLUSIVE_MODULES: readonly string[] = [
   'security_account',
   'campaigns_manager',
   'ads_manager',
+  'bookings_manager',
+  'data_management',
 ] as const;
 
 export interface StudioRoleDefinition {

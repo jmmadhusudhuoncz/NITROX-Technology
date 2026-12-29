@@ -1153,7 +1153,7 @@ export function WebsiteMediaManager({
             { id: 'section_media', label: 'Section-Wise Media (10 Sections)', icon: Layers },
             { id: 'global_library', label: 'Global Media Library', icon: Folder },
             { id: 'visual_audit', label: 'Visual Audit & Manifest', icon: ShieldCheck },
-            { id: 'ai_studio', label: 'AI Visual Studio & Queue', icon: Wand2 },
+            { id: 'ai_studio', label: 'Visual Generator & Queue', icon: Wand2 },
             { id: 'versions', label: `Version History (${versionHistory.length})`, icon: History },
             { id: 'demo_projects', label: 'Interactive Demo Projects', icon: Globe },
             { id: 'videos', label: 'Section & Background Videos', icon: Film },
@@ -1321,9 +1321,33 @@ export function WebsiteMediaManager({
                       type="text"
                       value={newSectionSlot}
                       onChange={(e) => setNewSectionSlot(e.target.value)}
-                      placeholder="primary / background / banner / service_1"
+                      placeholder="primary / working_process / development_hero / tech_ecosystem"
                       className="w-full px-3 py-2 rounded-lg bg-[#F5F5F5] border border-gray-300 text-xs font-mono"
                     />
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {[
+                        'primary',
+                        'working_process',
+                        'development_hero',
+                        'tech_ecosystem',
+                        'solutions_hero',
+                        'experience_hero',
+                        'certificates_hero',
+                      ].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setNewSectionSlot(preset)}
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono border transition-colors ${
+                            newSectionSlot === preset
+                              ? 'bg-[#164BFF] border-[#164BFF] text-white font-bold'
+                              : 'bg-white border-gray-200 text-gray-600 hover:border-[#164BFF]'
+                          }`}
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block text-[11px] font-semibold text-gray-600 mb-1">
@@ -2723,6 +2747,35 @@ export function WebsiteMediaManager({
                     }
                     className="w-full px-3 py-2 rounded-lg bg-[#F5F5F5] border border-gray-300 text-xs font-mono"
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {[
+                      'primary',
+                      'working_process',
+                      'development_hero',
+                      'tech_ecosystem',
+                      'solutions_hero',
+                      'experience_hero',
+                      'certificates_hero',
+                    ].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() =>
+                          setEditingSectionItem({
+                            ...editingSectionItem,
+                            slot_key: preset,
+                          })
+                        }
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition-colors ${
+                          (editingSectionItem.slot_key || 'primary') === preset
+                            ? 'bg-[#164BFF] border-[#164BFF] text-white font-bold'
+                            : 'bg-white border-gray-200 text-gray-600 hover:border-[#164BFF]'
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">

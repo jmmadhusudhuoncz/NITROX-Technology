@@ -28,6 +28,11 @@ import {
   nitroxCover,
   BASELINE_DEVELOPMENT_STEPS,
 } from '../data/baselineShowcase';
+import {
+  resolveSectionSlotVisualUrl,
+  STUDIO_SECTION_DEFAULT_VISUALS,
+} from '../utils/visualAssetAudit';
+import { resolveWebsiteContent } from '../utils/websiteContentConfig';
 import { SectionEmptyCard } from '../components/NitroxSkeletons';
 
 interface AboutPageProps {
@@ -39,6 +44,19 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
   const isMobileViewport = useIsMobileViewport();
   const aboutHeroMedia = resolvePrimarySectionMedia('about_agency', sectionMedia);
   const aboutHeroMediaUrl = resolveSectionMediaUrlForViewport(aboutHeroMedia, isMobileViewport);
+  const fallbackAboutVisual = resolveSectionSlotVisualUrl(
+    'about_agency',
+    'primary',
+    sectionMedia,
+    nitroxCover || STUDIO_SECTION_DEFAULT_VISUALS.about_agency || ''
+  );
+  const workingProcessVisualUrl = resolveSectionSlotVisualUrl(
+    'about_agency',
+    'working_process',
+    sectionMedia,
+    '/assets/agency/working-process.jpg'
+  );
+  const websiteContent = resolveWebsiteContent(settings);
 
   const pillars = {
     ...BASELINE_ABOUT_AGENCY_PILLARS,
@@ -132,7 +150,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
                   {aboutHeroMedia?.media_type === 'video' && (aboutHeroMediaUrl || aboutHeroMedia.media_url) ? (
                     <OptimizedVideo
                       src={aboutHeroMediaUrl || aboutHeroMedia.media_url}
-                      poster={sanitizeImageSrc(aboutHeroMedia.thumbnail_url) || nitroxCover || undefined}
+                      poster={sanitizeImageSrc(aboutHeroMedia.thumbnail_url) || fallbackAboutVisual || undefined}
                       ambient
                       autoPlay
                       muted
@@ -140,11 +158,11 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
                       playsInline
                       className="w-full h-full object-cover"
                     />
-                  ) : (aboutHeroMediaUrl && sanitizeImageSrc(aboutHeroMediaUrl)) || nitroxCover ? (
+                  ) : (aboutHeroMediaUrl && sanitizeImageSrc(aboutHeroMediaUrl)) || fallbackAboutVisual ? (
                     <OptimizedImage
                       src={
                         (aboutHeroMediaUrl && sanitizeImageSrc(aboutHeroMediaUrl)) ||
-                        nitroxCover
+                        fallbackAboutVisual
                       }
                       alt={
                         aboutHeroMedia?.alt_text ||
@@ -154,16 +172,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
                       sizes="(max-width: 1024px) 100vw, 480px"
                       className="w-full h-full object-cover"
                     />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#0B1C54] via-[#091233] to-[#050814] p-6 text-center">
-                      <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#B7FF00]">
-                        NITROX TECHNOLOGY
-                      </span>
-                      <p className="font-display text-base sm:text-lg font-bold text-white mt-2">
-                        Engineering · 3D · Design · Security
-                      </p>
-                    </div>
-                  )}
+                  ) : null}
                 </div>
                 <div className="rounded-2xl bg-[#164BFF]/25 border border-[#164BFF]/50 px-5 py-3.5 text-center">
                   <p className="font-display text-sm font-extrabold text-white uppercase">
@@ -223,10 +232,10 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
                   OUR MISSION
                 </span>
                 <h3 className="font-display text-xl font-extrabold text-[#050814]">
-                  Mission Statement
+                  {websiteContent.mission_heading || 'Mission Statement'}
                 </h3>
                 <p className="text-xs sm:text-sm leading-relaxed text-[#050814]/75">
-                  {pillars.mission_statement || settings.mission_statement}
+                  {pillars.mission_statement || settings.mission_statement || websiteContent.mission_body}
                 </p>
               </div>
             </ScrollReveal>
@@ -240,10 +249,10 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
                   OUR VISION
                 </span>
                 <h3 className="font-display text-xl font-extrabold text-[#050814]">
-                  Vision Statement
+                  {websiteContent.vision_heading || 'Vision Statement'}
                 </h3>
                 <p className="text-xs sm:text-sm leading-relaxed text-[#050814]/75">
-                  {pillars.vision_statement || settings.vision_statement}
+                  {pillars.vision_statement || settings.vision_statement || websiteContent.vision_body}
                 </p>
               </div>
             </ScrollReveal>
@@ -254,10 +263,10 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
                   <Rocket className="w-5 h-5" />
                 </div>
                 <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#B7FF00]">
-                  BUSINESS GOALS
+                  DELIVERED GOALS &amp; ROADMAP
                 </span>
                 <h3 className="font-display text-xl font-extrabold text-white">
-                  Strategic Objectives
+                  Current Operations &amp; Strategic Direction
                 </h3>
                 <ul className="space-y-2 text-xs sm:text-sm text-white/90">
                   {(pillars.business_goals || []).map((goal, idx) => (
@@ -267,6 +276,14 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
                     </li>
                   ))}
                 </ul>
+                <div className="pt-2 border-t border-white/15 space-y-1.5">
+                  <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#B7FF00]">
+                    Near-Term R&amp;D Roadmap
+                  </span>
+                  <p className="text-[11px] sm:text-xs text-white/85 leading-relaxed">
+                    Expanding automated CI/CD observability, AI-assisted engineering workflows, and hardware-to-cloud telemetry connectors while preserving honest delivery scope.
+                  </p>
+                </div>
               </div>
             </ScrollReveal>
           </div>
@@ -436,6 +453,37 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
             </div>
           </ScrollReveal>
 
+          {workingProcessVisualUrl && (
+            <ScrollReveal delayMs={40}>
+              <div className="relative rounded-3xl overflow-hidden bg-[#050814] border border-[#164BFF]/35 aspect-[21/7] min-h-[160px] shadow-xl">
+                <OptimizedImage
+                  src={workingProcessVisualUrl}
+                  alt="NITROX Technology 7-Stage Agency Engineering & Delivery Process"
+                  priority
+                  smoothReveal
+                  withSkeleton
+                  sizes="(max-width: 768px) 100vw, 1216px"
+                  className="w-full h-full object-cover opacity-80"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050814]/90 via-[#050814]/55 to-transparent"
+                />
+                <div className="absolute inset-0 p-5 sm:p-8 flex flex-col justify-end sm:justify-center max-w-xl space-y-1.5">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#B7FF00]">
+                    7-Stage Production Discipline
+                  </span>
+                  <h3 className="font-display text-lg sm:text-2xl font-extrabold text-white">
+                    Structured Milestones, Clear Checkpoints &amp; Trackable Delivery
+                  </h3>
+                  <p className="text-xs text-white/80 hidden sm:block">
+                    Every project moves transparently through discovery, database schema architecture, design, engineering, QA security review, launch, and maintenance.
+                  </p>
+                </div>
+              </div>
+            </ScrollReveal>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {workingProcess.slice(0, 6).map((step, idx) => (
               <ScrollReveal key={step.id || step.step_number} delayMs={idx * 65}>
@@ -461,39 +509,75 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
         </section>
 
         {/* Bottom Agency Standards Bar */}
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-4">
-          {[
-            {
-              icon: ShieldCheck,
-              title: 'Zero Fabricated Claims',
-              desc: 'Every capability, project, and specialist profile showcased on this platform represents real development work or clearly labeled R&D.',
-            },
-            {
-              icon: Workflow,
-              title: 'Role-Segregated Security',
-              desc: 'Four dedicated department leads and row-level PostgreSQL security protecting every client order and deliverable.',
-            },
-            {
-              icon: Globe,
-              title: 'International Agency Delivery',
-              desc: 'Serving clients locally and globally with structured quotations, milestone tracking, and downloadable handoff packages.',
-            },
-          ].map((item, idx) => {
-            const ItemIcon = item.icon;
-            return (
-              <ScrollReveal key={item.title} delayMs={idx * 75}>
-                <div className="h-full rounded-2xl bg-[#F4F7FF] border border-[#050814]/10 p-5 space-y-2 hover:border-[#164BFF] transition-colors">
-                  <ItemIcon className="w-5 h-5 text-[#164BFF]" />
-                  <h3 className="font-display text-base font-extrabold text-[#050814]">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs leading-relaxed text-[#050814]/75">
-                    {item.desc}
-                  </p>
-                </div>
-              </ScrollReveal>
-            );
-          })}
+        <section className="space-y-6 pb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {[
+              {
+                icon: ShieldCheck,
+                title: 'Zero Fabricated Claims',
+                desc: 'Every capability, project, and specialist profile showcased on this platform represents real development work or clearly labeled R&D.',
+              },
+              {
+                icon: Workflow,
+                title: 'Role-Segregated Security',
+                desc: 'Four dedicated department leads and row-level PostgreSQL security protecting every client order and deliverable.',
+              },
+              {
+                icon: Globe,
+                title: 'International Agency Delivery',
+                desc: 'Serving clients locally and globally with structured quotations, milestone tracking, and downloadable handoff packages.',
+              },
+            ].map((item, idx) => {
+              const ItemIcon = item.icon;
+              return (
+                <ScrollReveal key={item.title} delayMs={idx * 75}>
+                  <div className="h-full rounded-2xl bg-[#F4F7FF] border border-[#050814]/10 p-5 space-y-2 hover:border-[#164BFF] transition-colors">
+                    <ItemIcon className="w-5 h-5 text-[#164BFF]" />
+                    <h3 className="font-display text-base font-extrabold text-[#050814]">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-[#050814]/75">
+                      {item.desc}
+                    </p>
+                  </div>
+                </ScrollReveal>
+              );
+            })}
+          </div>
+
+          <div className="rounded-3xl bg-[#050814] text-white border border-[#164BFF]/40 p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[#B7FF00]">
+                EXPLORE FULL AGENCY CAPABILITIES
+              </span>
+              <p className="font-display text-lg sm:text-xl font-extrabold text-white">
+                Inspect Our Tech Ecosystem, Milestones &amp; Official Credentials
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => onNavigate('/skills')}
+                className="px-4 py-2 rounded-full text-xs font-mono font-bold bg-[#164BFF] text-white hover:bg-[#B7FF00] hover:text-[#050814] transition-colors"
+              >
+                Tech Ecosystem
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/experience')}
+                className="px-4 py-2 rounded-full text-xs font-mono font-bold bg-white/10 border border-white/20 text-white hover:border-[#B7FF00] transition-colors"
+              >
+                Experience &amp; Milestones
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/certificates')}
+                className="px-4 py-2 rounded-full text-xs font-mono font-bold bg-[#B7FF00] text-[#050814] hover:bg-white transition-colors"
+              >
+                Certificates Vault
+              </button>
+            </div>
+          </div>
         </section>
       </div>
     </div>

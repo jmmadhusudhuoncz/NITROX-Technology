@@ -1,3 +1,5 @@
+import type { WebsiteContentConfig } from '../utils/websiteContentConfig';
+
 export type UserRole =
   | 'super_admin'
   | 'creative_admin'
@@ -442,6 +444,7 @@ export interface SiteSettings {
     }>;
     translationOverrides: Record<string, Record<string, string>>;
   } | null;
+  website_content?: Partial<WebsiteContentConfig> | null;
   updated_at: string;
 }
 
@@ -505,6 +508,7 @@ export interface Service {
   cover_image: string | null;
   video_url?: string | null;
   deliverables: string[];
+  client_benefits?: string[];
   project_examples?: string[];
   starting_price?: string | null;
   delivery_estimate?: string | null;
@@ -1323,6 +1327,7 @@ export interface Certificate {
   title: string;
   issuing_organization: string;
   issue_date: string | null;
+  expiration_date?: string | null;
   credential_id: string | null;
   file_url: string | null;
   file_type: 'image' | 'pdf' | 'link';

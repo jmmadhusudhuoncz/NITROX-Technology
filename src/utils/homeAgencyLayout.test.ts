@@ -50,7 +50,7 @@ test('HOMEPAGE_CANONICAL_SECTION_IDS enforces exact 6 main sections in order bef
   ]);
 });
 
-test('BASELINE_SERVICES includes all 15 required agency service names', () => {
+test('BASELINE_SERVICES includes all 16 required agency service names', () => {
   const names = new Set(BASELINE_SERVICES.map((s) => s.name));
   for (const requiredName of HOMEPAGE_REQUIRED_SERVICE_NAMES) {
     assert.equal(
@@ -59,7 +59,7 @@ test('BASELINE_SERVICES includes all 15 required agency service names', () => {
       `Missing required service in BASELINE_SERVICES: ${requiredName}`
     );
   }
-  assert.equal(BASELINE_SERVICES.length, 15);
+  assert.equal(BASELINE_SERVICES.length, 16);
 });
 
 test('resolveAgencyHeroPresentation uses Order & Book CTAs by default and honors Admin overrides', () => {

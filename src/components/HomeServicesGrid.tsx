@@ -412,6 +412,26 @@ export function HomeServicesGrid({
                 </div>
               )}
 
+            {Array.isArray(selectedService.client_benefits) &&
+              selectedService.client_benefits.length > 0 && (
+                <div className="space-y-2.5 pt-2 border-t border-white/10">
+                  <h4 className="text-xs font-mono font-bold text-[#B7FF00]">
+                    Client Benefits &amp; Expected Outcomes
+                  </h4>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {selectedService.client_benefits.map((benefit) => (
+                      <li
+                        key={benefit}
+                        className="flex items-start gap-2 text-xs text-white/85 bg-[#0B1538]/60 border border-white/10 rounded-xl p-2.5"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#B7FF00] shrink-0 mt-0.5" />
+                        <span>{benefit}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
             {/* Technologies */}
             {Array.isArray(selectedService.technologies) &&
               selectedService.technologies.length > 0 && (

@@ -76,10 +76,9 @@ export function Footer({ onNavigate }: FooterProps) {
     () => [
       { label: 'Full-Stack Development', href: '/services/full-stack-web-development' },
       { label: 'Android Development', href: '/services/android-development' },
-      { label: '3D Game Development', href: '/services/3d-game-development' },
       { label: 'UI/UX Design', href: '/services/ui-ux-design' },
-      { label: 'AI & Machine Learning', href: '/services/ai-machine-learning' },
-      { label: 'SEO & Digital Marketing', href: '/services/seo-digital-marketing' },
+      { label: 'SEO Services', href: '/services/seo' },
+      { label: 'Digital Marketing', href: '/services/digital-marketing' },
       { label: 'Cloud Computing', href: '/services/cloud-computing' },
       { label: t('nav.getQuote'), href: '/order' },
     ],

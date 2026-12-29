@@ -150,6 +150,7 @@ import {
 } from '../utils/websiteMediaCms';
 import {
   appendAssetVersionHistory,
+  STUDIO_CURATED_SECTION_MEDIA,
   type AssetVersionHistoryEntry,
 } from '../utils/visualAssetAudit';
 import { normalizeOrderStatusPair } from '../utils/adminRbac';
@@ -162,6 +163,10 @@ import {
   resolveMemberCanonicalSlug,
   type MemberProfileResolution,
 } from '../utils/memberProfile';
+import {
+  BASELINE_WEBSITE_CONTENT,
+  resolveWebsiteContent,
+} from '../utils/websiteContentConfig';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   id: 'default-settings',
@@ -230,6 +235,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   carousel_settings: BASELINE_CAROUSEL_SETTINGS,
   robot_support_config: BASELINE_ROBOT_SUPPORT_CONFIG,
   hero_spotlight_settings: DEFAULT_HERO_SPOTLIGHT_SETTINGS,
+  website_content: BASELINE_WEBSITE_CONTENT,
   footer_text: 'NITROX Technology. All rights reserved.',
   updated_at: new Date().toISOString(),
 };
@@ -433,6 +439,10 @@ function normalizeServiceRow(row: Record<string, unknown>, idx: number): Service
       : Array.isArray(row.features) && row.features.length > 0
       ? (row.features as string[])
       : baseMatch?.deliverables || [],
+    client_benefits:
+      Array.isArray(row.client_benefits) && row.client_benefits.length > 0
+        ? (row.client_benefits as string[])
+        : baseMatch?.client_benefits || [],
     project_examples:
       Array.isArray(row.project_examples) && row.project_examples.length > 0
         ? (row.project_examples as string[])
@@ -720,24 +730,209 @@ function normalizeCaseStudyRow(row: Record<string, unknown>, idx: number): CaseS
 }
 
 function normalizeSolutionRow(row: Record<string, unknown>, idx: number): AgencySolution {
+  const normalized = normalizeRowFromLiveDb('agency_solutions', row);
+  const summary = String(normalized.summary || normalized.description || '');
+  const deliverables = Array.isArray(normalized.deliverables)
+    ? (normalized.deliverables as string[])
+    : Array.isArray(normalized.key_deliverables)
+    ? (normalized.key_deliverables as string[])
+    : [];
+  const specialistName = String(
+    normalized.specialist_name || normalized.target_audience || 'Madhu'
+  );
+  const targetAudience = String(normalized.target_audience || specialistName);
+  const coverImage = normalized.cover_image
+    ? resolveWebsiteMediaUrl(String(normalized.cover_image), WEBSITE_MEDIA_BUCKET) || null
+    : null;
+
   return {
-    id: String(row.id || `sol-${idx + 1}`),
-    title: String(row.title || 'Agency Solution'),
-    slug: String(row.slug || `solution-${idx + 1}`),
-    department: String(row.department || 'Programming & SEO'),
-    specialist_name: String(row.specialist_name || 'Madhu'),
-    tagline: String(row.tagline || ''),
-    summary: String(row.summary || ''),
-    problem_solved: String(row.problem_solved || ''),
-    deliverables: Array.isArray(row.deliverables) ? (row.deliverables as string[]) : [],
-    technologies: Array.isArray(row.technologies) ? (row.technologies as string[]) : [],
-    icon_name: String(row.icon_name || 'Layers'),
-    cover_image: row.cover_image ? String(row.cover_image) : null,
-    cta_label: String(row.cta_label || 'Order This Solution'),
-    display_order: typeof row.display_order === 'number' ? row.display_order : idx + 1,
-    is_featured: row.is_featured !== false,
-    is_published: row.is_published !== false,
+    id: String(normalized.id || `sol-${idx + 1}`),
+    title: String(normalized.title || 'Agency Solution'),
+    slug: String(normalized.slug || `solution-${idx + 1}`),
+    department: String(normalized.department || 'Programming & SEO'),
+    specialist_name: specialistName,
+    target_audience: targetAudience,
+    tagline: String(normalized.tagline || ''),
+    summary,
+    description: summary,
+    problem_solved: String(normalized.problem_solved || ''),
+    deliverables,
+    key_deliverables: deliverables,
+    technologies: Array.isArray(normalized.technologies)
+      ? (normalized.technologies as string[])
+      : [],
+    icon_name: String(normalized.icon_name || 'Layers'),
+    cover_image: coverImage,
+    cta_label: String(normalized.cta_label || 'Order This Solution'),
+    display_order:
+      typeof normalized.display_order === 'number'
+        ? normalized.display_order
+        : Number(normalized.display_order) || idx + 1,
+    is_featured: normalized.is_featured !== false,
+    is_published: normalized.is_published !== false,
   };
+}
+
+function normalizeCertificateRow(row: Record<string, unknown>, idx: number): Certificate {
+  const normalized = normalizeRowFromLiveDb('certificates', row);
+  const fileUrl =
+    typeof normalized.file_url === 'string' && normalized.file_url.trim()
+      ? resolveWebsiteMediaUrl(normalized.file_url, WEBSITE_MEDIA_BUCKET) || null
+      : null;
+  const urlStr = fileUrl || '';
+  const isPdf = urlStr.startsWith('data:application/pdf') || /\.pdf(\?.*)?$/i.test(urlStr);
+  const fileType: Certificate['file_type'] = isPdf
+    ? 'pdf'
+    : normalized.file_type === 'pdf' || normalized.file_type === 'link' || normalized.file_type === 'image'
+    ? normalized.file_type
+    : !urlStr && normalized.verification_url
+    ? 'link'
+    : 'image';
+
+  return {
+    id: String(normalized.id || `cert-${idx + 1}`),
+    title: String(normalized.title || 'Verified Certificate'),
+    issuing_organization: String(
+      normalized.issuing_organization || 'Accredited Organization'
+    ),
+    category: String(normalized.category || 'Programming'),
+    issue_date: normalized.issue_date ? String(normalized.issue_date) : null,
+    expiration_date: normalized.expiration_date ? String(normalized.expiration_date) : null,
+    credential_id: normalized.credential_id ? String(normalized.credential_id) : null,
+    file_url: fileUrl,
+    file_type: fileType,
+    verification_url: normalized.verification_url
+      ? String(normalized.verification_url)
+      : null,
+    description: normalized.description ? String(normalized.description) : null,
+    display_order:
+      typeof normalized.display_order === 'number'
+        ? normalized.display_order
+        : Number(normalized.display_order) || idx + 1,
+    is_published: normalized.is_published !== false,
+    created_at: String(normalized.created_at || new Date().toISOString()),
+    updated_at: String(
+      normalized.updated_at || normalized.created_at || new Date().toISOString()
+    ),
+  };
+}
+
+function normalizeDevelopmentSectionRow(
+  row: Record<string, unknown>,
+  idx: number
+): DevelopmentSection {
+  const normalized = normalizeRowFromLiveDb('development_sections', row);
+  return {
+    id: String(normalized.id || `dev-${idx + 1}`),
+    title: String(normalized.title || 'Engineering Module'),
+    slug: String(normalized.slug || `dev-module-${idx + 1}`),
+    short_description: String(normalized.short_description || ''),
+    full_description: normalized.full_description
+      ? String(normalized.full_description)
+      : null,
+    icon: String(normalized.icon || 'Code2'),
+    image_url: normalized.image_url
+      ? resolveWebsiteMediaUrl(String(normalized.image_url), WEBSITE_MEDIA_BUCKET) || null
+      : null,
+    technologies: Array.isArray(normalized.technologies)
+      ? (normalized.technologies as string[])
+      : [],
+    highlights: Array.isArray(normalized.highlights)
+      ? (normalized.highlights as string[])
+      : [],
+    display_order:
+      typeof normalized.display_order === 'number'
+        ? normalized.display_order
+        : Number(normalized.display_order) || idx + 1,
+    is_published: normalized.is_published !== false,
+    created_at: String(normalized.created_at || new Date().toISOString()),
+  };
+}
+
+function normalizeExperienceMilestoneRow(
+  row: Record<string, unknown>,
+  idx: number
+): ExperienceMilestone {
+  const normalized = normalizeRowFromLiveDb('experience_milestones', row);
+  return {
+    id: String(normalized.id || `exp-${idx + 1}`),
+    title: String(normalized.title || 'Agency Milestone'),
+    period_label: String(normalized.period_label || 'Phase'),
+    description: String(normalized.description || ''),
+    category: String(normalized.category || 'Engineering'),
+    icon: String(normalized.icon || 'Compass'),
+    image_url: normalized.image_url
+      ? resolveWebsiteMediaUrl(String(normalized.image_url), WEBSITE_MEDIA_BUCKET) || null
+      : null,
+    display_order:
+      typeof normalized.display_order === 'number'
+        ? normalized.display_order
+        : Number(normalized.display_order) || idx + 1,
+    is_published: normalized.is_published !== false,
+    created_at: String(normalized.created_at || new Date().toISOString()),
+    updated_at: String(normalized.updated_at || normalized.created_at || new Date().toISOString()),
+  };
+}
+
+function normalizeAchievementRow(row: Record<string, unknown>, idx: number): Achievement {
+  return {
+    id: String(row.id || `ach-${idx + 1}`),
+    title: String(row.title || 'Agency Milestone'),
+    category: String(row.category || 'Technical Milestone'),
+    metric_label: row.metric_label ? String(row.metric_label) : null,
+    description: String(row.description || ''),
+    date_label: row.date_label ? String(row.date_label) : null,
+    icon: String(row.icon || 'Award'),
+    is_verified: row.is_verified !== false,
+    display_order:
+      typeof row.display_order === 'number'
+        ? row.display_order
+        : Number(row.display_order) || idx + 1,
+    is_published: row.is_published !== false,
+    created_at: String(row.created_at || new Date().toISOString()),
+    updated_at: String(row.updated_at || row.created_at || new Date().toISOString()),
+  };
+}
+
+function mergePostgresAndKvRows<T extends { id: string }>(
+  tableName: string,
+  dbRes: { data: unknown[] | null; error: { code?: string; message: string } | null } | null,
+  kvCollections: Map<string, Record<string, unknown>[]>,
+  remoteDeletedIds: Map<string, Set<string>>,
+  normalizer: (row: Record<string, unknown>, idx: number) => T
+): T[] {
+  const deleted = remoteDeletedIds.get(tableName);
+  let dbRows: Record<string, unknown>[] = [];
+  if (dbRes) {
+    if (
+      dbRes.error &&
+      (dbRes.error.code === 'PGRST205' ||
+        dbRes.error.message.toLowerCase().includes('could not find the table'))
+    ) {
+      markTableMissingInLiveDb(tableName);
+    } else if (!dbRes.error && Array.isArray(dbRes.data)) {
+      dbRows = dbRes.data as Record<string, unknown>[];
+    }
+  }
+
+  const kvRows = kvCollections.get(tableName) || [];
+  const byId = new Map<string, T>();
+
+  // KV fallback first so authoritative live Postgres rows take precedence when both exist
+  kvRows.forEach((raw, idx) => {
+    const item = normalizer(raw, idx);
+    if (item.id && !deleted?.has(item.id)) {
+      byId.set(item.id, item);
+    }
+  });
+  dbRows.forEach((raw, idx) => {
+    const item = normalizer(raw, idx);
+    if (item.id && !deleted?.has(item.id)) {
+      byId.set(item.id, item);
+    }
+  });
+
+  return Array.from(byId.values());
 }
 
 function normalizeTestimonialRow(row: Record<string, unknown>, idx: number): Testimonial {
@@ -929,6 +1124,7 @@ function sanitizeAgencySettings(rawSettings: SiteSettings): SiteSettings {
       rawSettings.hero_spotlight_settings
     ),
     language_config: rawSettings.language_config || null,
+    website_content: resolveWebsiteContent(rawSettings),
   };
 }
 
@@ -1217,7 +1413,34 @@ export async function fetchPublicBundle(): Promise<PublicBundle> {
     // Launch all optional/secondary fetches concurrently in a single Promise.all (eliminates sequential waterfall)
     const shouldQuerySectionMedia = isTableAvailableInLiveDb('website_section_media');
     const shouldQueryVideoAnims = isTableAvailableInLiveDb('site_video_animations');
-    const [sectionMediaRes, animRes, promo, adsList, aboutCms] = await Promise.all([
+    const shouldQuerySkillCats = isTableAvailableInLiveDb('skill_categories');
+    const shouldQuerySkills = isTableAvailableInLiveDb('skills');
+    const shouldQueryOrbit = isTableAvailableInLiveDb('orbit_stack_settings');
+    const shouldQueryDevSections = isTableAvailableInLiveDb('development_sections');
+    const shouldQueryDemoProjects = isTableAvailableInLiveDb('demo_projects');
+    const shouldQueryCertificates = isTableAvailableInLiveDb('certificates');
+    const shouldQueryExperience = isTableAvailableInLiveDb('experience_milestones');
+    const shouldQueryAchievements = isTableAvailableInLiveDb('achievements');
+    const shouldQuerySolutions = isTableAvailableInLiveDb('agency_solutions');
+    const shouldQueryCaseStudies = isTableAvailableInLiveDb('case_studies');
+
+    const [
+      sectionMediaRes,
+      animRes,
+      promo,
+      adsList,
+      aboutCms,
+      skillCatsRes,
+      skillsRes,
+      orbitRes,
+      devSectionsRes,
+      demoProjectsRes,
+      certificatesRes,
+      experienceRes,
+      achievementsRes,
+      solutionsRes,
+      caseStudiesRes,
+    ] = await Promise.all([
       shouldQuerySectionMedia
         ? client.from('website_section_media').select('*')
         : Promise.resolve(null),
@@ -1232,6 +1455,36 @@ export async function fetchPublicBundle(): Promise<PublicBundle> {
       ),
       fetchPublicPromotionalAds(kvCollections.get('promotional_ads') || null),
       fetchPublicAboutAgencyCms(settingsRows),
+      shouldQuerySkillCats
+        ? client.from('skill_categories').select('*').order('display_order', { ascending: true })
+        : Promise.resolve(null),
+      shouldQuerySkills
+        ? client.from('skills').select('*').order('display_order', { ascending: true })
+        : Promise.resolve(null),
+      shouldQueryOrbit
+        ? client.from('orbit_stack_settings').select('*').limit(1)
+        : Promise.resolve(null),
+      shouldQueryDevSections
+        ? client.from('development_sections').select('*').order('display_order', { ascending: true })
+        : Promise.resolve(null),
+      shouldQueryDemoProjects
+        ? client.from('demo_projects').select('*').order('display_order', { ascending: true })
+        : Promise.resolve(null),
+      shouldQueryCertificates
+        ? client.from('certificates').select('*').order('display_order', { ascending: true })
+        : Promise.resolve(null),
+      shouldQueryExperience
+        ? client.from('experience_milestones').select('*').order('display_order', { ascending: true })
+        : Promise.resolve(null),
+      shouldQueryAchievements
+        ? client.from('achievements').select('*').order('display_order', { ascending: true })
+        : Promise.resolve(null),
+      shouldQuerySolutions
+        ? client.from('agency_solutions').select('*').order('display_order', { ascending: true })
+        : Promise.resolve(null),
+      shouldQueryCaseStudies
+        ? client.from('case_studies').select('*').order('created_at', { ascending: false })
+        : Promise.resolve(null),
     ]);
 
     let dbSectionMediaRows: Record<string, unknown>[] = [];
@@ -1257,80 +1510,116 @@ export async function fetchPublicBundle(): Promise<PublicBundle> {
       ...(kvGlobalSettings || {}),
     } as SiteSettings);
 
-    let skillCategories: SkillCategory[] = [];
-    let skills: Skill[] = [];
-    let orbitSettings = BASELINE_ORBIT_SETTINGS;
-    let developmentSections: DevelopmentSection[] = [];
-    let demoProjects: DemoProject[] = [];
-    let certificates: Certificate[] = [];
-    let experienceMilestones: ExperienceMilestone[] = [];
-    let achievements: Achievement[] = [];
-    let videoAnimations: SiteVideoAnimation[] = [];
-    let solutions: AgencySolution[] = [];
+    const skillCategories = mergePostgresAndKvRows<SkillCategory>(
+      'skill_categories',
+      skillCatsRes,
+      kvCollections,
+      remoteDeletedIds,
+      (raw, i) => ({
+        ...(raw as unknown as SkillCategory),
+        id: String(raw.id || `cat-${i + 1}`),
+        display_order: typeof raw.display_order === 'number' ? raw.display_order : Number(raw.display_order) || i + 1,
+        is_published: raw.is_published !== false,
+      })
+    );
 
-    if (kvCollections.has('skill_categories')) {
-      skillCategories = (kvCollections.get('skill_categories') as unknown as SkillCategory[]) || [];
-    }
-
-    const rawSkillList =
-      (kvCollections.get('skills') as unknown as Skill[]) || [];
-
-    if (rawSkillList.length > 0) {
-      skills = rawSkillList
-        .filter((sk) => !/gemini|google ai studio/i.test(sk.name))
-        .map((sk) => ({
-          ...sk,
+    const rawSkillList = mergePostgresAndKvRows<Skill>(
+      'skills',
+      skillsRes,
+      kvCollections,
+      remoteDeletedIds,
+      (raw, i) => {
+        const norm = normalizeRowFromLiveDb('skills', raw);
+        return {
+          ...(norm as unknown as Skill),
+          id: String(norm.id || `sk-${i + 1}`),
           learning_status:
-            sk.learning_status ||
-            (sk.level_label as Skill['learning_status']) ||
+            (norm.learning_status as Skill['learning_status']) ||
+            (norm.level_label as Skill['learning_status']) ||
             'Actively Used',
-          assigned_members: Array.isArray(sk.assigned_members) ? sk.assigned_members : [],
-          related_projects: Array.isArray(sk.related_projects) ? sk.related_projects : [],
-        }));
-    }
-
-    if (kvCollections.has('orbit_stack_settings')) {
-      const orbitList = kvCollections.get('orbit_stack_settings');
-      const rawOrbit = (Array.isArray(orbitList) && orbitList[0] ? orbitList[0] : null) as OrbitStackSettings | null;
-      if (rawOrbit) {
-        orbitSettings = {
-          ...BASELINE_ORBIT_SETTINGS,
-          ...rawOrbit,
-          section_title:
-            !rawOrbit.section_title ||
-            rawOrbit.section_title.includes('TOOLS & TECHNOLOGIES')
-              ? "TOOLS FOR WHAT'S NEXT."
-              : rawOrbit.section_title,
-          section_subtitle:
-            !rawOrbit.section_subtitle ||
-            rawOrbit.section_subtitle.includes('four-department technology stack')
-              ? 'The technologies, creative software and engineering tools powering our work.'
-              : rawOrbit.section_subtitle,
-          core_subtitle: 'TECHNOLOGY',
+          assigned_members: Array.isArray(norm.assigned_members) ? (norm.assigned_members as string[]) : [],
+          related_projects: Array.isArray(norm.related_projects) ? (norm.related_projects as string[]) : [],
+          display_order: typeof norm.display_order === 'number' ? norm.display_order : Number(norm.display_order) || i + 1,
+          is_published: norm.is_published !== false,
         };
       }
+    );
+
+    const skills = rawSkillList.filter((sk) => !/gemini|google ai studio/i.test(sk.name || ''));
+
+    let orbitSettings = BASELINE_ORBIT_SETTINGS;
+    if (orbitRes?.error && (orbitRes.error.code === 'PGRST205' || orbitRes.error.message.toLowerCase().includes('could not find the table'))) {
+      markTableMissingInLiveDb('orbit_stack_settings');
+    }
+    const dbOrbitRow = !orbitRes?.error && Array.isArray(orbitRes?.data) && orbitRes.data[0]
+      ? (orbitRes.data[0] as OrbitStackSettings)
+      : null;
+    const kvOrbitList = kvCollections.get('orbit_stack_settings');
+    const rawOrbit = dbOrbitRow || ((Array.isArray(kvOrbitList) && kvOrbitList[0] ? kvOrbitList[0] : null) as OrbitStackSettings | null);
+    if (rawOrbit) {
+      orbitSettings = {
+        ...BASELINE_ORBIT_SETTINGS,
+        ...rawOrbit,
+        section_title:
+          !rawOrbit.section_title ||
+          rawOrbit.section_title.includes('TOOLS & TECHNOLOGIES')
+            ? "TOOLS FOR WHAT'S NEXT."
+            : rawOrbit.section_title,
+        section_subtitle:
+          !rawOrbit.section_subtitle ||
+          rawOrbit.section_subtitle.includes('four-department technology stack')
+            ? 'The technologies, creative software and engineering tools powering our work.'
+            : rawOrbit.section_subtitle,
+        core_subtitle: 'TECHNOLOGY',
+      };
     }
 
-    if (kvCollections.has('development_sections')) {
-      developmentSections = kvCollections.get('development_sections') as unknown as DevelopmentSection[];
-    }
+    const developmentSections = mergePostgresAndKvRows<DevelopmentSection>(
+      'development_sections',
+      devSectionsRes,
+      kvCollections,
+      remoteDeletedIds,
+      normalizeDevelopmentSectionRow
+    );
 
-    if (kvCollections.has('demo_projects')) {
-      demoProjects = kvCollections.get('demo_projects') as unknown as DemoProject[];
-    }
+    const demoProjects = mergePostgresAndKvRows<DemoProject>(
+      'demo_projects',
+      demoProjectsRes,
+      kvCollections,
+      remoteDeletedIds,
+      (raw, i) => ({
+        ...(normalizeRowFromLiveDb('demo_projects', raw) as unknown as DemoProject),
+        id: String(raw.id || `demo-${i + 1}`),
+        display_order: typeof raw.display_order === 'number' ? raw.display_order : Number(raw.display_order) || i + 1,
+        is_published: raw.is_published !== false,
+      })
+    );
 
-    if (kvCollections.has('certificates')) {
-      certificates = kvCollections.get('certificates') as unknown as Certificate[];
-    }
+    const certificates = mergePostgresAndKvRows<Certificate>(
+      'certificates',
+      certificatesRes,
+      kvCollections,
+      remoteDeletedIds,
+      normalizeCertificateRow
+    );
 
-    if (kvCollections.has('experience_milestones')) {
-      experienceMilestones = kvCollections.get('experience_milestones') as unknown as ExperienceMilestone[];
-    }
+    const experienceMilestones = mergePostgresAndKvRows<ExperienceMilestone>(
+      'experience_milestones',
+      experienceRes,
+      kvCollections,
+      remoteDeletedIds,
+      normalizeExperienceMilestoneRow
+    );
 
-    if (kvCollections.has('achievements')) {
-      achievements = kvCollections.get('achievements') as unknown as Achievement[];
-    }
+    const achievements = mergePostgresAndKvRows<Achievement>(
+      'achievements',
+      achievementsRes,
+      kvCollections,
+      remoteDeletedIds,
+      normalizeAchievementRow
+    );
 
+    let videoAnimations: SiteVideoAnimation[] = [];
     if (animRes) {
       if (!animRes.error && Array.isArray(animRes.data)) {
         videoAnimations = (animRes.data as Record<string, unknown>[])
@@ -1358,16 +1647,21 @@ export async function fetchPublicBundle(): Promise<PublicBundle> {
         .filter((item) => Boolean(stripRemovedDemoAssetUrl(item.video_url)));
     }
 
-    if (kvCollections.has('agency_solutions')) {
-      solutions = (kvCollections.get('agency_solutions') || []).map(normalizeSolutionRow);
-    }
+    const solutions = mergePostgresAndKvRows<AgencySolution>(
+      'agency_solutions',
+      solutionsRes,
+      kvCollections,
+      remoteDeletedIds,
+      normalizeSolutionRow
+    );
 
-    let caseStudies: CaseStudy[] = [];
-    if (kvCollections.has('case_studies')) {
-      caseStudies = (kvCollections.get('case_studies') || []).map((r, i) =>
-        normalizeCaseStudyRow(r, i)
-      );
-    }
+    const caseStudies = mergePostgresAndKvRows<CaseStudy>(
+      'case_studies',
+      caseStudiesRes,
+      kvCollections,
+      remoteDeletedIds,
+      normalizeCaseStudyRow
+    );
 
     const baseServices =
       srvRows.length > 0
@@ -1473,14 +1767,53 @@ export async function fetchPublicBundle(): Promise<PublicBundle> {
         normalizeTestimonialRow
       ),
       faqs: applyRemoteOverlaysAndDeletes('faqs', baseFaqs, remoteDeletedIds, remoteExtOverlays),
-      skillCategories: applyRemoteOverlaysAndDeletes('skill_categories', skillCategories, remoteDeletedIds, remoteExtOverlays),
-      skills: applyRemoteOverlaysAndDeletes('skills', skills, remoteDeletedIds, remoteExtOverlays),
+      skillCategories: applyRemoteOverlaysAndDeletes(
+        'skill_categories',
+        skillCategories,
+        remoteDeletedIds,
+        remoteExtOverlays
+      ).sort((a, b) => (a.display_order || 0) - (b.display_order || 0)),
+      skills: applyRemoteOverlaysAndDeletes(
+        'skills',
+        skills,
+        remoteDeletedIds,
+        remoteExtOverlays
+      ).sort((a, b) => (a.display_order || 0) - (b.display_order || 0)),
       orbitSettings,
-      developmentSections: applyRemoteOverlaysAndDeletes('development_sections', developmentSections, remoteDeletedIds, remoteExtOverlays),
-      demoProjects: applyRemoteOverlaysAndDeletes('demo_projects', demoProjects, remoteDeletedIds, remoteExtOverlays),
-      certificates: applyRemoteOverlaysAndDeletes('certificates', certificates, remoteDeletedIds, remoteExtOverlays),
-      experienceMilestones: applyRemoteOverlaysAndDeletes('experience_milestones', experienceMilestones, remoteDeletedIds, remoteExtOverlays),
-      achievements: applyRemoteOverlaysAndDeletes('achievements', achievements, remoteDeletedIds, remoteExtOverlays),
+      developmentSections: applyRemoteOverlaysAndDeletes(
+        'development_sections',
+        developmentSections,
+        remoteDeletedIds,
+        remoteExtOverlays,
+        normalizeDevelopmentSectionRow
+      ).sort((a, b) => (a.display_order || 0) - (b.display_order || 0)),
+      demoProjects: applyRemoteOverlaysAndDeletes(
+        'demo_projects',
+        demoProjects,
+        remoteDeletedIds,
+        remoteExtOverlays
+      ).sort((a, b) => (a.display_order || 0) - (b.display_order || 0)),
+      certificates: applyRemoteOverlaysAndDeletes(
+        'certificates',
+        certificates,
+        remoteDeletedIds,
+        remoteExtOverlays,
+        normalizeCertificateRow
+      ).sort((a, b) => (a.display_order || 0) - (b.display_order || 0)),
+      experienceMilestones: applyRemoteOverlaysAndDeletes(
+        'experience_milestones',
+        experienceMilestones,
+        remoteDeletedIds,
+        remoteExtOverlays,
+        normalizeExperienceMilestoneRow
+      ).sort((a, b) => (a.display_order || 0) - (b.display_order || 0)),
+      achievements: applyRemoteOverlaysAndDeletes(
+        'achievements',
+        achievements,
+        remoteDeletedIds,
+        remoteExtOverlays,
+        normalizeAchievementRow
+      ).sort((a, b) => (a.display_order || 0) - (b.display_order || 0)),
       videoAnimations: applyRemoteOverlaysAndDeletes(
         'site_video_animations',
         videoAnimations,
@@ -4042,7 +4375,11 @@ export async function syncBaselineDemoMediaToSupabase(): Promise<{
   let syncedAssets = 0;
 
   try {
-    const sectionRows = BASELINE_WEBSITE_SECTION_MEDIA.map((m) => ({
+    const allCuratedMedia = [
+      ...BASELINE_WEBSITE_SECTION_MEDIA,
+      ...STUDIO_CURATED_SECTION_MEDIA,
+    ];
+    const sectionRows = allCuratedMedia.map((m) => ({
       id: m.id,
       section_key: m.section_key,
       slot_key: m.slot_key || 'primary',
@@ -4069,16 +4406,38 @@ export async function syncBaselineDemoMediaToSupabase(): Promise<{
     await checkSchemaStatus();
     let syncedViaDirectTable = false;
     if (isTableAvailableInLiveDb('website_section_media')) {
-      const { error: secErr } = await supabase
+      const existingSectionRes = await supabase
         .from('website_section_media')
-        .upsert(sectionRows, { onConflict: 'id', ignoreDuplicates: true });
+        .select('id, section_key, slot_key, is_deleted');
 
-      if (!secErr) {
-        syncedSections = sectionRows.length;
-        syncedViaDirectTable = true;
+      if (!existingSectionRes.error && Array.isArray(existingSectionRes.data)) {
+        const existingSlotSet = new Set(
+          (existingSectionRes.data as Array<{ section_key?: string; slot_key?: string; is_deleted?: boolean }>)
+            .filter((r) => r.is_deleted !== true)
+            .map((r) => `${r.section_key || ''}:${r.slot_key || 'primary'}`)
+        );
+        const missingRows = sectionRows
+          .filter(
+            (r) => !existingSlotSet.has(`${r.section_key}:${r.slot_key || 'primary'}`)
+          )
+          .map(({ id: _syntheticId, ...rest }) => rest);
+        if (missingRows.length > 0) {
+          const { error: secErr } = await supabase
+            .from('website_section_media')
+            .insert(missingRows);
+          if (secErr && (secErr.code === 'PGRST205' || secErr.message.toLowerCase().includes('could not find the table'))) {
+            markTableMissingInLiveDb('website_section_media');
+          } else if (!secErr) {
+            syncedSections = missingRows.length;
+            syncedViaDirectTable = true;
+          }
+        } else {
+          syncedViaDirectTable = true;
+        }
       } else if (
-        secErr.code === 'PGRST205' ||
-        secErr.message.toLowerCase().includes('could not find the table')
+        existingSectionRes.error &&
+        (existingSectionRes.error.code === 'PGRST205' ||
+          existingSectionRes.error.message.toLowerCase().includes('could not find the table'))
       ) {
         markTableMissingInLiveDb('website_section_media');
       }
@@ -4767,5 +5126,332 @@ export async function restoreAssetVersionSnapshot(
 
   return { ok: false, error: 'Unsupported version target type.' };
 }
+
+export async function populateOfficialAgencyContentToSupabase(): Promise<{
+  success: boolean;
+  error?: string;
+  counts: {
+    services: number;
+    skillCategories: number;
+    skills: number;
+    departments: number;
+    faqs: number;
+    developmentSections?: number;
+    solutions?: number;
+    experienceMilestones?: number;
+    achievements?: number;
+  };
+}> {
+  const counts = {
+    services: 0,
+    skillCategories: 0,
+    skills: 0,
+    departments: 0,
+    faqs: 0,
+    developmentSections: 0,
+    solutions: 0,
+    experienceMilestones: 0,
+    achievements: 0,
+  };
+
+  if (!isSupabaseConfigured || !supabase) {
+    return {
+      success: false,
+      error: 'Supabase client is not configured.',
+      counts,
+    };
+  }
+
+  try {
+    const [
+      { data: existingServices },
+      { data: existingSkillCats },
+      { data: existingSkills },
+      { data: existingDepts },
+      { data: existingFaqs },
+      { data: existingFaqCats },
+      { data: existingDevSections },
+      { data: existingSolutions },
+      { data: existingExperience },
+      { data: existingAchievements },
+    ] = await Promise.all([
+      supabase.from('services').select('id, slug'),
+      supabase.from('skill_categories').select('id, slug'),
+      supabase.from('skills').select('id, slug'),
+      supabase.from('departments').select('id, slug'),
+      supabase.from('faqs').select('id, question'),
+      supabase.from('faq_categories').select('id, slug').limit(10),
+      supabase.from('development_sections').select('id, slug'),
+      supabase.from('agency_solutions').select('id, slug'),
+      supabase.from('experience_milestones').select('id, title'),
+      supabase.from('achievements').select('id, title'),
+    ]);
+
+    const svcIdBySlug = new Map(
+      (existingServices || []).map((r: { id: string; slug: string }) => [r.slug, r.id])
+    );
+    const catIdBySlug = new Map(
+      (existingSkillCats || []).map((r: { id: string; slug: string }) => [r.slug, r.id])
+    );
+    const skillIdBySlug = new Map(
+      (existingSkills || []).map((r: { id: string; slug: string }) => [r.slug, r.id])
+    );
+    const deptIdBySlug = new Map(
+      (existingDepts || []).map((r: { id: string; slug: string }) => [r.slug, r.id])
+    );
+    const faqIdByQuestion = new Map(
+      (existingFaqs || []).map((r: { id: string; question: string }) => [
+        r.question.trim().toLowerCase(),
+        r.id,
+      ])
+    );
+    const devIdBySlug = new Map(
+      (existingDevSections || []).map((r: { id: string; slug: string }) => [r.slug, r.id])
+    );
+    const solIdBySlug = new Map(
+      (existingSolutions || []).map((r: { id: string; slug: string }) => [r.slug, r.id])
+    );
+    const expIdByTitle = new Map(
+      (existingExperience || []).map((r: { id: string; title: string }) => [
+        r.title.trim().toLowerCase(),
+        r.id,
+      ])
+    );
+    const achIdByTitle = new Map(
+      (existingAchievements || []).map((r: { id: string; title: string }) => [
+        r.title.trim().toLowerCase(),
+        r.id,
+      ])
+    );
+    const defaultFaqCategoryId =
+      existingFaqCats && existingFaqCats.length > 0 ? existingFaqCats[0].id : null;
+
+    // 1. Services — insert missing official services without clobbering existing admin customizations
+    for (const svc of BASELINE_SERVICES) {
+      if (svcIdBySlug.has(svc.slug)) continue;
+      const res = await executeAdaptiveUpsert('services', {
+        category_id: null,
+        category_label: svc.category_label,
+        name: svc.name,
+        slug: svc.slug,
+        tagline: svc.tagline,
+        short_description: svc.short_description,
+        detailed_description: svc.detailed_description,
+        icon_name: svc.icon_name,
+        cover_image: svc.cover_image || null,
+        video_url: svc.video_url || null,
+        deliverables: svc.deliverables || [],
+        client_benefits: svc.client_benefits || [],
+        project_examples: svc.project_examples || [],
+        starting_price: svc.starting_price || 'Custom Quote',
+        delivery_estimate: svc.delivery_estimate || '1–3 Weeks',
+        technologies: svc.technologies || [],
+        process_steps: svc.process_steps || [],
+        cta_label: svc.cta_label || 'Book This Service',
+        cta_href: svc.cta_href || '/order',
+        display_order: svc.display_order,
+        is_featured: svc.is_featured,
+        is_published: svc.is_published,
+      });
+      if (res.success) {
+        counts.services += 1;
+        if (res.data?.id) svcIdBySlug.set(svc.slug, String(res.data.id));
+      }
+    }
+
+    // 2. Skill Categories (15 official categories)
+    const baselineCatSlugById = new Map(
+      BASELINE_SKILL_CATEGORIES.map((c) => [c.id, c.slug])
+    );
+    for (const cat of BASELINE_SKILL_CATEGORIES) {
+      if (catIdBySlug.has(cat.slug)) continue;
+      const res = await executeAdaptiveUpsert('skill_categories', {
+        name: cat.name,
+        slug: cat.slug,
+        description: cat.description || '',
+        display_order: cat.display_order,
+        is_published: cat.is_published,
+      });
+      if (res.success) {
+        counts.skillCategories += 1;
+        if (res.data?.id) catIdBySlug.set(cat.slug, String(res.data.id));
+      }
+    }
+
+    // 3. All 56 Skills mapped to their resolved category UUIDs
+    for (const sk of BASELINE_SKILLS) {
+      if (skillIdBySlug.has(sk.slug)) continue;
+      const catSlug = sk.category_id
+        ? baselineCatSlugById.get(sk.category_id)
+        : undefined;
+      const resolvedCatId = (catSlug ? catIdBySlug.get(catSlug) : null) || null;
+      const res = await executeAdaptiveUpsert('skills', {
+        category_id: resolvedCatId,
+        category_name: sk.category_name,
+        name: sk.name,
+        slug: sk.slug,
+        icon: sk.icon,
+        icon_provider: sk.icon_provider,
+        icon_key: sk.icon_key,
+        description: sk.description || '',
+        learning_status: sk.learning_status,
+        level_label: sk.level_label || sk.learning_status,
+        assigned_members: sk.assigned_members || [],
+        related_projects: sk.related_projects || [],
+        orbit_ring: sk.orbit_ring || 1,
+        orbit_angle: sk.orbit_angle || 0,
+        orbit_speed: sk.orbit_speed || 0.7,
+        display_order: sk.display_order,
+        is_featured: sk.is_featured,
+        is_published: sk.is_published,
+      });
+      if (res.success) counts.skills += 1;
+    }
+
+    // 4. Departments (4 divisions)
+    for (const dept of BASELINE_DEPARTMENTS) {
+      if (deptIdBySlug.has(dept.slug)) continue;
+      const res = await executeAdaptiveUpsert('departments', {
+        name: dept.name,
+        slug: dept.slug,
+        description: dept.description,
+        active_focus: dept.active_focus || '',
+        technologies: dept.technologies || [],
+        capabilities: dept.capabilities || [],
+        display_order: dept.display_order,
+        is_published: dept.is_published,
+      });
+      if (res.success) counts.departments += 1;
+    }
+
+    // 5. FAQs
+    for (const faq of BASELINE_FAQS) {
+      if (faqIdByQuestion.has(faq.question.trim().toLowerCase())) continue;
+      const res = await executeAdaptiveUpsert('faqs', {
+        category_id: defaultFaqCategoryId,
+        question: faq.question,
+        answer: faq.answer,
+        display_order: faq.display_order,
+        is_published: faq.is_published,
+      });
+      if (res.success) counts.faqs += 1;
+    }
+
+    // 6. Development Sections
+    for (const devSec of BASELINE_DEVELOPMENT_SECTIONS) {
+      if (devIdBySlug.has(devSec.slug)) continue;
+      const res = await executeAdaptiveUpsert('development_sections', {
+        title: devSec.title,
+        slug: devSec.slug,
+        short_description: devSec.short_description,
+        full_description: devSec.full_description || '',
+        icon: devSec.icon || 'Code2',
+        image_url: devSec.image_url || null,
+        technologies: devSec.technologies || [],
+        highlights: devSec.highlights || [],
+        display_order: devSec.display_order,
+        is_published: devSec.is_published,
+      });
+      if (res.success) counts.developmentSections += 1;
+    }
+
+    // 7. Business Solutions
+    for (const sol of BASELINE_SOLUTIONS) {
+      if (solIdBySlug.has(sol.slug)) continue;
+      const res = await executeAdaptiveUpsert('agency_solutions', {
+        title: sol.title,
+        slug: sol.slug,
+        department: sol.department,
+        specialist_name: sol.specialist_name,
+        target_audience: sol.target_audience || sol.specialist_name,
+        tagline: sol.tagline,
+        summary: sol.summary,
+        description: sol.description || sol.summary,
+        problem_solved: sol.problem_solved,
+        deliverables: sol.deliverables || [],
+        key_deliverables: sol.key_deliverables || sol.deliverables || [],
+        technologies: sol.technologies || [],
+        icon_name: sol.icon_name || 'Layers',
+        cover_image: sol.cover_image || null,
+        cta_label: sol.cta_label || 'Order This Solution',
+        display_order: sol.display_order,
+        is_featured: sol.is_featured,
+        is_published: sol.is_published,
+      });
+      if (res.success) counts.solutions += 1;
+    }
+
+    // 8. Experience Milestones (Honest chronological evolution — zero fabricated years)
+    for (const exp of BASELINE_EXPERIENCE_MILESTONES) {
+      if (expIdByTitle.has(exp.title.trim().toLowerCase())) continue;
+      const res = await executeAdaptiveUpsert('experience_milestones', {
+        title: exp.title,
+        period_label: exp.period_label,
+        category: exp.category,
+        description: exp.description,
+        icon: exp.icon || 'Compass',
+        image_url: exp.image_url || null,
+        display_order: exp.display_order,
+        is_published: exp.is_published,
+      });
+      if (res.success) counts.experienceMilestones += 1;
+    }
+
+    // 9. Verified Technical Achievements (zero fabricated awards)
+    for (const ach of BASELINE_ACHIEVEMENTS) {
+      if (achIdByTitle.has(ach.title.trim().toLowerCase())) continue;
+      const res = await executeAdaptiveUpsert('achievements', {
+        title: ach.title,
+        category: ach.category,
+        metric_label: ach.metric_label || null,
+        date_label: ach.date_label || null,
+        description: ach.description,
+        icon: ach.icon || 'Award',
+        is_verified: ach.is_verified,
+        display_order: ach.display_order,
+        is_published: ach.is_published,
+      });
+      if (res.success) counts.achievements += 1;
+    }
+
+    // Note: Intentionally NEVER seeds fabricated records into `certificates`.
+
+    const { data: currentRow } = await supabase
+      .from('site_settings')
+      .select('setting_value')
+      .eq('setting_key', 'global_site_settings')
+      .maybeSingle();
+    const existingVal =
+      currentRow?.setting_value && typeof currentRow.setting_value === 'object'
+        ? (currentRow.setting_value as Record<string, unknown>)
+        : {};
+    const mergedWebsiteContent = resolveWebsiteContent({
+      website_content: existingVal.website_content as Partial<SiteSettings['website_content']>,
+    } as SiteSettings);
+
+    await saveAdaptiveSiteSettings({
+      website_content: mergedWebsiteContent,
+      updated_at: new Date().toISOString(),
+    });
+
+    invalidateQueryCache('public_bundle');
+    broadcastCmsUpdate('site_settings', 'update');
+
+    return {
+      success: true,
+      counts,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Failed to populate official agency content to Supabase.',
+      counts,
+    };
+  }
+}
+
 
 

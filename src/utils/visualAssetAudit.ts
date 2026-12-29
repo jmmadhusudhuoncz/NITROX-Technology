@@ -64,26 +64,237 @@ export interface AiVisualModelInfo {
 export const AI_VISUAL_MODELS: readonly AiVisualModelInfo[] = [
   {
     id: 'gemini-nano-banana-3',
-    label: 'Nano Banana 3',
-    tierLabel: 'Primary Studio Model',
+    label: 'NITROX Studio Render',
+    tierLabel: 'Primary Studio Engine',
     description: 'High-craft studio renders for flagship hero banners, 3D tech scenes, and brand visuals.',
     supportsEditing: true,
   },
   {
     id: 'gemini-3.1-flash-lite-image',
-    label: 'Gemini 3.1 Flash Image',
+    label: 'NITROX Rapid Concept',
     tierLabel: 'Fast Iteration',
     description: 'Fast visual drafts for service cards, promotional concepts, and layout backgrounds.',
     supportsEditing: false,
   },
   {
     id: 'gemini-3-pro-image',
-    label: 'Gemini 3 Pro Image',
-    tierLabel: 'Advanced Editing',
-    description: 'Precision image editing and visual refinement with a reference asset.',
+    label: 'NITROX Precision Edit',
+    tierLabel: 'Advanced Refinement',
+    description: 'Precision visual editing and refinement guided by a reference asset.',
     supportsEditing: true,
   },
 ] as const;
+
+export const STUDIO_SECTION_DEFAULT_VISUALS: Partial<Record<WebsiteMediaSectionKey, string>> = {
+  homepage_hero: '/assets/agency/hero-backdrop.jpg',
+  about_agency: '/assets/agency/about-agency.jpg',
+  why_nitrox: '/assets/agency/robotics-cloud-network.jpg',
+  contact_section: '/assets/agency/uiux-brand-design.jpg',
+};
+
+export const STUDIO_SLOT_DEFAULT_VISUALS: Record<string, string> = {
+  'homepage_hero:primary': '/assets/agency/hero-backdrop.jpg',
+  'about_agency:primary': '/assets/agency/about-agency.jpg',
+  'about_agency:working_process': '/assets/agency/working-process.jpg',
+  'why_nitrox:primary': '/assets/agency/robotics-cloud-network.jpg',
+  'why_nitrox:development_hero': '/assets/agency/working-process.jpg',
+  'why_nitrox:tech_ecosystem': '/assets/agency/tech-ecosystem.jpg',
+  'why_nitrox:solutions_hero': '/assets/agency/business-solutions.jpg',
+  'why_nitrox:experience_hero': '/assets/agency/experience-milestones.jpg',
+  'why_nitrox:certificates_hero': '/assets/agency/credentials-vault.jpg',
+  'contact_section:primary': '/assets/agency/uiux-brand-design.jpg',
+};
+
+export const STUDIO_CURATED_SECTION_MEDIA: WebsiteSectionMedia[] = [
+  {
+    id: 'wsm-studio-hero-backdrop',
+    section_key: 'homepage_hero',
+    slot_key: 'primary',
+    title: 'NITROX Homepage Hero Architectural Backdrop',
+    description: 'Royal blue and deep navy architectural studio backdrop for the homepage hero section.',
+    alt_text: 'NITROX Technology architectural hero grid backdrop',
+    media_type: 'image',
+    media_url: '/assets/agency/hero-backdrop.jpg',
+    thumbnail_url: '/assets/agency/hero-backdrop.jpg',
+    bucket_name: 'website-media',
+    storage_path: 'hero/hero-backdrop.jpg',
+    mime_type: 'image/jpeg',
+    file_size_bytes: 210000,
+    is_published: true,
+    is_primary: true,
+    display_order: 1,
+    created_at: '2026-01-15T00:00:00.000Z',
+    updated_at: '2026-01-15T00:00:00.000Z',
+  },
+  {
+    id: 'wsm-studio-about-agency',
+    section_key: 'about_agency',
+    slot_key: 'primary',
+    title: 'NITROX Technology Agency Overview Visual',
+    description: 'Multidisciplinary studio collaboration and multi-department engineering showcase visual.',
+    alt_text: 'NITROX Technology four-department digital engineering studio showcase',
+    media_type: 'image',
+    media_url: '/assets/agency/about-agency.jpg',
+    thumbnail_url: '/assets/agency/about-agency.jpg',
+    bucket_name: 'website-media',
+    storage_path: 'about/about-agency.jpg',
+    mime_type: 'image/jpeg',
+    file_size_bytes: 220000,
+    is_published: true,
+    is_primary: true,
+    display_order: 1,
+    created_at: '2026-01-15T00:00:00.000Z',
+    updated_at: '2026-01-15T00:00:00.000Z',
+  },
+  {
+    id: 'wsm-studio-working-process',
+    section_key: 'about_agency',
+    slot_key: 'working_process',
+    title: 'Our Working Process Pipeline Visual',
+    description: '7-stage engineering delivery workflow graphic displayed in About & Working Process.',
+    alt_text: 'NITROX Technology structured 7-stage engineering workflow visual',
+    media_type: 'image',
+    media_url: '/assets/agency/working-process.jpg',
+    thumbnail_url: '/assets/agency/working-process.jpg',
+    bucket_name: 'website-media',
+    storage_path: 'about/working-process.jpg',
+    mime_type: 'image/jpeg',
+    file_size_bytes: 195000,
+    is_published: true,
+    is_primary: false,
+    display_order: 2,
+    created_at: '2026-01-15T00:00:00.000Z',
+    updated_at: '2026-01-15T00:00:00.000Z',
+  },
+  {
+    id: 'wsm-studio-development-hero',
+    section_key: 'why_nitrox',
+    slot_key: 'development_hero',
+    title: 'Development Workflow Header Visual',
+    description: 'Architectural workflow banner for the /development engineering lifecycle page.',
+    alt_text: 'NITROX Technology engineering lifecycle pipeline visual',
+    media_type: 'image',
+    media_url: '/assets/agency/working-process.jpg',
+    thumbnail_url: '/assets/agency/working-process.jpg',
+    bucket_name: 'website-media',
+    storage_path: 'sections/development-hero.jpg',
+    mime_type: 'image/jpeg',
+    file_size_bytes: 195000,
+    is_published: true,
+    is_primary: false,
+    display_order: 2,
+    created_at: '2026-01-15T00:00:00.000Z',
+    updated_at: '2026-01-15T00:00:00.000Z',
+  },
+  {
+    id: 'wsm-studio-tech-ecosystem',
+    section_key: 'why_nitrox',
+    slot_key: 'tech_ecosystem',
+    title: 'Technology & Tools Ecosystem Banner',
+    description: 'Abstract cloud infrastructure, TypeScript, database, and design engine visual for /skills.',
+    alt_text: 'NITROX Technology software, cloud, and 3D tools ecosystem visual',
+    media_type: 'image',
+    media_url: '/assets/agency/tech-ecosystem.jpg',
+    thumbnail_url: '/assets/agency/tech-ecosystem.jpg',
+    bucket_name: 'website-media',
+    storage_path: 'sections/tech-ecosystem.jpg',
+    mime_type: 'image/jpeg',
+    file_size_bytes: 205000,
+    is_published: true,
+    is_primary: false,
+    display_order: 3,
+    created_at: '2026-01-15T00:00:00.000Z',
+    updated_at: '2026-01-15T00:00:00.000Z',
+  },
+  {
+    id: 'wsm-studio-solutions-hero',
+    section_key: 'why_nitrox',
+    slot_key: 'solutions_hero',
+    title: 'Turnkey Business Solutions Banner',
+    description: 'Modular product delivery and cross-department architecture backdrop for /solutions.',
+    alt_text: 'NITROX Technology turnkey digital business solutions showcase visual',
+    media_type: 'image',
+    media_url: '/assets/agency/business-solutions.jpg',
+    thumbnail_url: '/assets/agency/business-solutions.jpg',
+    bucket_name: 'website-media',
+    storage_path: 'sections/business-solutions.jpg',
+    mime_type: 'image/jpeg',
+    file_size_bytes: 200000,
+    is_published: true,
+    is_primary: false,
+    display_order: 4,
+    created_at: '2026-01-15T00:00:00.000Z',
+    updated_at: '2026-01-15T00:00:00.000Z',
+  },
+  {
+    id: 'wsm-studio-experience-hero',
+    section_key: 'why_nitrox',
+    slot_key: 'experience_hero',
+    title: 'Experience & Milestones Header Visual',
+    description: 'Chronological engineering progression visual for /experience.',
+    alt_text: 'NITROX Technology engineering milestones and timeline visual',
+    media_type: 'image',
+    media_url: '/assets/agency/experience-milestones.jpg',
+    thumbnail_url: '/assets/agency/experience-milestones.jpg',
+    bucket_name: 'website-media',
+    storage_path: 'sections/experience-milestones.jpg',
+    mime_type: 'image/jpeg',
+    file_size_bytes: 198000,
+    is_published: true,
+    is_primary: false,
+    display_order: 5,
+    created_at: '2026-01-15T00:00:00.000Z',
+    updated_at: '2026-01-15T00:00:00.000Z',
+  },
+  {
+    id: 'wsm-studio-certificates-hero',
+    section_key: 'why_nitrox',
+    slot_key: 'certificates_hero',
+    title: 'Certificates & Credentials Vault Banner',
+    description: 'Verified credentials vault graphic for /certificates.',
+    alt_text: 'NITROX Technology verified credentials and certificates vault visual',
+    media_type: 'image',
+    media_url: '/assets/agency/credentials-vault.jpg',
+    thumbnail_url: '/assets/agency/credentials-vault.jpg',
+    bucket_name: 'website-media',
+    storage_path: 'sections/credentials-vault.jpg',
+    mime_type: 'image/jpeg',
+    file_size_bytes: 192000,
+    is_published: true,
+    is_primary: false,
+    display_order: 6,
+    created_at: '2026-01-15T00:00:00.000Z',
+    updated_at: '2026-01-15T00:00:00.000Z',
+  },
+];
+
+export function resolveStudioDisciplineVisualForService(
+  service: Pick<Service, 'name'> & Partial<Pick<Service, 'slug' | 'category_label' | 'short_description'>>
+): string {
+  const haystack = `${service.slug || ''} ${service.name || ''} ${service.category_label || ''} ${service.short_description || ''}`.toLowerCase();
+  if (/3d|game|shader|animation|modeling|unreal|unity|godot/.test(haystack)) {
+    return '/assets/agency/3d-game-studio.jpg';
+  }
+  if (/ai|machine.?learning|neural|llm|automation/.test(haystack)) {
+    return '/assets/agency/ai-neural-compute.jpg';
+  }
+  if (/robot|embedded|cloud|network|cyber|security|devops|infrastructure/.test(haystack)) {
+    return '/assets/agency/robotics-cloud-network.jpg';
+  }
+  if (/database|postgres|sql|backend|api/.test(haystack)) {
+    return '/assets/agency/tech-ecosystem.jpg';
+  }
+  if (/seo|marketing|growth|analytics|campaign/.test(haystack)) {
+    return '/assets/agency/business-solutions.jpg';
+  }
+  if (/ui\/ux|ui-ux|graphic|brand|video|motion/.test(haystack)) {
+    return '/assets/agency/uiux-brand-design.jpg';
+  }
+  if (/android|mobile|pwa/.test(haystack)) {
+    return '/assets/agency/working-process.jpg';
+  }
+  return '/assets/agency/software-engineering.jpg';
+}
 
 export const SUPPORTED_VISUAL_ASPECT_RATIOS = [
   '16:9',
@@ -532,7 +743,9 @@ export function buildWebsiteVisualAuditManifest(
   // 3. Published Services Audit (NO invented services — inspect real service catalog)
   const publishedServices = (input.services || []).filter((s) => s.is_published);
   publishedServices.forEach((srv, idx) => {
-    const resolvedCover = resolveUniqueServiceMediaUrl(srv, idx, sectionMedia);
+    const resolvedCover = resolveUniqueServiceMediaUrl(srv, idx, sectionMedia, {
+      includeStudioFallback: false,
+    });
     const lowerText = `${srv.name} ${srv.category_label || ''} ${srv.short_description}`.toLowerCase();
     let promptCat: AiVisualPromptCategory = 'Software Development';
     if (lowerText.includes('3d') || lowerText.includes('game') || lowerText.includes('robotics')) {
@@ -574,7 +787,32 @@ export function buildWebsiteVisualAuditManifest(
     });
   });
 
-  // 4. Dedicated Inner Pages (Development & Solutions hero backdrops)
+  // 4. Dedicated Inner Pages (Working Process, Development, Tech Ecosystem, Solutions, Experience, Certificates)
+  const workingProcessBackdrop = findSlotMedia('about_agency', 'working_process');
+  manifest.push({
+    id: 'audit-page-working_process',
+    pageName: 'About Page',
+    sectionName: 'Our Working Process Header Graphic',
+    sectionKey: 'about_agency',
+    slotKey: 'working_process',
+    assetCategory: 'Department Images',
+    aiPromptCategory: 'Software Development',
+    recommendedImageType: 'Delivery Pipeline Visual',
+    requiredAspectRatio: '16:9',
+    recommendedResolution: '1600×900',
+    currentUrl: workingProcessBackdrop,
+    currentStatus: workingProcessBackdrop ? 'ready' : 'missing',
+    replacementPriority: 'medium',
+    aiAllowed: true,
+    suggestedPrompt: buildNitroxVisualPrompt({
+      subject: 'NITROX Technology Structured 7-Stage Agency Working Process Workflow',
+      category: 'Software Development',
+      aspectRatio: '16:9',
+    }),
+    entityType: 'section',
+    entityId: 'about_agency',
+  });
+
   const devBackdrop = findSlotMedia('why_nitrox', 'development_hero');
   manifest.push({
     id: 'audit-page-development_hero',
@@ -600,6 +838,31 @@ export function buildWebsiteVisualAuditManifest(
     entityId: 'why_nitrox',
   });
 
+  const techEcosystemBackdrop = findSlotMedia('why_nitrox', 'tech_ecosystem');
+  manifest.push({
+    id: 'audit-page-tech_ecosystem',
+    pageName: 'Skills & Ecosystem Page',
+    sectionName: 'Technology & Tools Ecosystem Banner',
+    sectionKey: 'why_nitrox',
+    slotKey: 'tech_ecosystem',
+    assetCategory: 'Background Graphics',
+    aiPromptCategory: 'AI & Technology',
+    recommendedImageType: 'Cloud & Tech Stack Constellation Banner',
+    requiredAspectRatio: '16:9',
+    recommendedResolution: '1600×900',
+    currentUrl: techEcosystemBackdrop,
+    currentStatus: techEcosystemBackdrop ? 'ready' : 'missing',
+    replacementPriority: 'medium',
+    aiAllowed: true,
+    suggestedPrompt: buildNitroxVisualPrompt({
+      subject: 'NITROX Multi-Stack Engineering & Creative Software Ecosystem',
+      category: 'AI & Technology',
+      aspectRatio: '16:9',
+    }),
+    entityType: 'section',
+    entityId: 'why_nitrox',
+  });
+
   const solutionsBackdrop = findSlotMedia('why_nitrox', 'solutions_hero');
   manifest.push({
     id: 'audit-page-solutions_hero',
@@ -618,6 +881,56 @@ export function buildWebsiteVisualAuditManifest(
     aiAllowed: true,
     suggestedPrompt: buildNitroxVisualPrompt({
       subject: 'NITROX Enterprise Business Digital Solutions Modular Showcase',
+      category: 'UI/UX Systems',
+      aspectRatio: '16:9',
+    }),
+    entityType: 'section',
+    entityId: 'why_nitrox',
+  });
+
+  const experienceBackdrop = findSlotMedia('why_nitrox', 'experience_hero');
+  manifest.push({
+    id: 'audit-page-experience_hero',
+    pageName: 'Experience Page',
+    sectionName: 'Agency Experience & Milestones Header Visual',
+    sectionKey: 'why_nitrox',
+    slotKey: 'experience_hero',
+    assetCategory: 'Background Graphics',
+    aiPromptCategory: 'Software Development',
+    recommendedImageType: 'Milestone Progression Graphic',
+    requiredAspectRatio: '16:9',
+    recommendedResolution: '1600×900',
+    currentUrl: experienceBackdrop,
+    currentStatus: experienceBackdrop ? 'ready' : 'missing',
+    replacementPriority: 'low',
+    aiAllowed: true,
+    suggestedPrompt: buildNitroxVisualPrompt({
+      subject: 'NITROX Technology Engineering Milestones & Technical Evolution',
+      category: 'Software Development',
+      aspectRatio: '16:9',
+    }),
+    entityType: 'section',
+    entityId: 'why_nitrox',
+  });
+
+  const certificatesBackdrop = findSlotMedia('why_nitrox', 'certificates_hero');
+  manifest.push({
+    id: 'audit-page-certificates_hero',
+    pageName: 'Certificates Page',
+    sectionName: 'Credentials & Certificates Vault Banner',
+    sectionKey: 'why_nitrox',
+    slotKey: 'certificates_hero',
+    assetCategory: 'Background Graphics',
+    aiPromptCategory: 'UI/UX Systems',
+    recommendedImageType: 'Verified Credentials Showcase Graphic',
+    requiredAspectRatio: '16:9',
+    recommendedResolution: '1600×900',
+    currentUrl: certificatesBackdrop,
+    currentStatus: certificatesBackdrop ? 'ready' : 'missing',
+    replacementPriority: 'low',
+    aiAllowed: true,
+    suggestedPrompt: buildNitroxVisualPrompt({
+      subject: 'NITROX Technology Verified Digital Credentials Vault Architectural Graphic',
       category: 'UI/UX Systems',
       aspectRatio: '16:9',
     }),
@@ -750,10 +1063,13 @@ export function computeVisualAuditSummary(manifest: VisualAuditItem[]): VisualAu
    ============================================================================ */
 
 export function resolveUniqueServiceMediaUrl(
-  service: Pick<Service, 'cover_image' | 'name'> & Partial<Pick<Service, 'id' | 'slug'>>,
+  service: Pick<Service, 'cover_image' | 'name'> &
+    Partial<Pick<Service, 'id' | 'slug' | 'category_label' | 'short_description'>>,
   index: number,
-  sectionMediaList: WebsiteSectionMedia[] | null | undefined
+  sectionMediaList: WebsiteSectionMedia[] | null | undefined,
+  options: { includeStudioFallback?: boolean } = {}
 ): string {
+  const { includeStudioFallback = true } = options;
   const direct = cleanUsableUrl(service.cover_image);
   if (direct) return direct;
 
@@ -763,43 +1079,44 @@ export function resolveUniqueServiceMediaUrl(
       m.media_type === 'image' &&
       isMediaItemUsable(m)
   );
-  if (publishedServicesMedia.length === 0) return '';
+  if (publishedServicesMedia.length > 0) {
+    // 1. Exact ID match (`related_service_id`)
+    if (service.id) {
+      const byId = publishedServicesMedia.find((m) => m.related_service_id === service.id);
+      if (byId) return cleanUsableUrl(byId.media_url);
+    }
 
-  // 1. Exact ID match (`related_service_id`)
-  if (service.id) {
-    const byId = publishedServicesMedia.find((m) => m.related_service_id === service.id);
-    if (byId) return cleanUsableUrl(byId.media_url);
-  }
-
-  // 2. Exact slug or positional slot match (`service_<slug>` or `service_<index+1>`)
-  const bySlot = publishedServicesMedia.find(
-    (m) =>
-      (service.slug && (m.slot_key === `service_${service.slug}` || m.slot_key === service.slug)) ||
-      m.slot_key === `service_${index + 1}`
-  );
-  if (bySlot) return cleanUsableUrl(bySlot.media_url);
-
-  // 3. Unassigned pool 1-to-1 WITHOUT modulo repetition
-  const explicitlyClaimedUrls = new Set(
-    publishedServicesMedia
-      .filter((m) => Boolean(m.related_service_id) || Boolean(m.slot_key && m.slot_key !== 'primary'))
-      .map((m) => cleanUsableUrl(m.media_url))
-      .filter(Boolean)
-  );
-  const genericPool = publishedServicesMedia.filter((m) => {
-    const url = cleanUsableUrl(m.media_url);
-    return (
-      url &&
-      !m.related_service_id &&
-      (!m.slot_key || m.slot_key === 'primary') &&
-      !explicitlyClaimedUrls.has(url)
+    // 2. Exact slug or positional slot match (`service_<slug>` or `service_<index+1>`)
+    const bySlot = publishedServicesMedia.find(
+      (m) =>
+        (service.slug && (m.slot_key === `service_${service.slug}` || m.slot_key === service.slug)) ||
+        m.slot_key === `service_${index + 1}`
     );
-  });
+    if (bySlot) return cleanUsableUrl(bySlot.media_url);
 
-  if (index < genericPool.length) {
-    return cleanUsableUrl(genericPool[index].media_url);
+    // 3. Unassigned pool 1-to-1 WITHOUT modulo repetition
+    const explicitlyClaimedUrls = new Set(
+      publishedServicesMedia
+        .filter((m) => Boolean(m.related_service_id) || Boolean(m.slot_key && m.slot_key !== 'primary'))
+        .map((m) => cleanUsableUrl(m.media_url))
+        .filter(Boolean)
+    );
+    const genericPool = publishedServicesMedia.filter((m) => {
+      const url = cleanUsableUrl(m.media_url);
+      return (
+        url &&
+        !m.related_service_id &&
+        (!m.slot_key || m.slot_key === 'primary') &&
+        !explicitlyClaimedUrls.has(url)
+      );
+    });
+
+    if (index < genericPool.length) {
+      return cleanUsableUrl(genericPool[index].media_url);
+    }
   }
-  return '';
+
+  return includeStudioFallback ? resolveStudioDisciplineVisualForService(service) : '';
 }
 
 export function resolveUniqueProjectMediaUrl(
@@ -861,6 +1178,43 @@ export function resolveSectionSlotMedia(
       return (a.display_order || 0) - (b.display_order || 0);
     });
   return matches[0] || null;
+}
+
+export function resolveSectionSlotVisualUrl(
+  sectionKey: WebsiteMediaSectionKey,
+  slotKey: string,
+  sectionMediaList: WebsiteSectionMedia[] | null | undefined,
+  fallbackPath = ''
+): string {
+  const itemsForSlot = (sectionMediaList || []).filter(
+    (m) =>
+      m.section_key === sectionKey &&
+      (m.slot_key || 'primary') === slotKey &&
+      m.is_deleted !== true
+  );
+  const publishedMatch = itemsForSlot
+    .filter((m) => isMediaItemUsable(m))
+    .sort((a, b) => {
+      if (Boolean(a.is_primary) !== Boolean(b.is_primary)) {
+        return a.is_primary ? -1 : 1;
+      }
+      return (a.display_order || 0) - (b.display_order || 0);
+    })[0];
+
+  if (publishedMatch) {
+    return cleanUsableUrl(publishedMatch.media_url);
+  }
+
+  if (itemsForSlot.length > 0 && itemsForSlot.every((m) => m.is_published === false)) {
+    return '';
+  }
+
+  return (
+    fallbackPath ||
+    STUDIO_SLOT_DEFAULT_VISUALS[`${sectionKey}:${slotKey}`] ||
+    STUDIO_SECTION_DEFAULT_VISUALS[sectionKey] ||
+    ''
+  );
 }
 
 export function appendAssetVersionHistory(

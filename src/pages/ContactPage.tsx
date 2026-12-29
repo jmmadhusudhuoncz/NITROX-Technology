@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   MapPin,
   Sparkles,
@@ -6,6 +6,8 @@ import {
   Clock,
   ArrowRight,
   ShoppingBag,
+  HelpCircle,
+  ChevronDown,
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { generateQrMatrix } from '../utils/qrCode';
@@ -18,13 +20,23 @@ import {
   BASELINE_CONTACT_CHANNELS,
   sanitizePublicAgencyEmail,
 } from '../data/baselineShowcase';
+import { resolveWebsiteContent } from '../utils/websiteContentConfig';
 
 interface ContactPageProps {
   onNavigate: (path: string) => void;
 }
 
 export function ContactPage({ onNavigate }: ContactPageProps) {
-  const { settings } = useSite();
+  const { settings, faqs } = useSite();
+  const [openFaqId, setOpenFaqId] = useState<string | null>(null);
+  const websiteContent = resolveWebsiteContent(settings);
+  const publishedFaqs = useMemo(
+    () =>
+      (Array.isArray(faqs) ? faqs : [])
+        .filter((f) => f.is_published !== false)
+        .sort((a, b) => (a.display_order || 0) - (b.display_order || 0)),
+    [faqs]
+  );
 
   const activeChannels = useMemo(() => {
     const raw =
@@ -114,7 +126,7 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
                   href={safeHref}
                   target={isExternal ? '_blank' : undefined}
                   rel={isExternal ? 'noopener noreferrer' : undefined}
-                  className="h-full rounded-2xl bg-[#050814] border border-[#164BFF]/45 p-4 flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-[#B7FF00] transition-all group shadow-md"
+                  className="h-full min-w-0 rounded-2xl bg-[#050814] border border-[#164BFF]/45 p-4 flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-[#B7FF00] transition-all group shadow-md"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="w-10 h-10 rounded-xl bg-[#164BFF]/30 group-hover:bg-[#B7FF00] group-hover:text-[#050814] transition-colors flex items-center justify-center shadow-sm">
@@ -130,7 +142,10 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
                     <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#B7FF00]">
                       {ch.label}
                     </p>
-                    <p className="font-display text-[13px] font-extrabold text-white break-all leading-snug mt-0.5">
+                    <p
+                      title={ch.value}
+                      className="font-display text-xs xl:text-[13px] font-extrabold text-white truncate leading-snug mt-0.5"
+                    >
                       {ch.value}
                     </p>
                   </div>
@@ -238,7 +253,7 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
                   </p>
                   <p className="text-[11px] text-white/75 leading-snug">
                     Scan to save {contactDisplayName} ({contactWhatsapp}) &amp;{' '}
-                    NITROX Technologies contact details.
+                    NITROX Technology contact details.
                   </p>
                 </div>
               </div>
@@ -271,6 +286,61 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
             </div>
           </ScrollReveal>
         </div>
+
+        {publishedFaqs.length > 0 && (
+          <ScrollReveal delayMs={140}>
+            <section
+              aria-label="Frequently Asked Questions"
+              className="rounded-3xl bg-white border border-[#050814]/10 p-6 sm:p-8 shadow-sm space-y-6"
+            >
+              <div className="space-y-2 max-w-2xl">
+                <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-[0.18em] text-[#164BFF]">
+                  <HelpCircle className="w-3.5 h-3.5" />
+                  <span>{websiteContent.faq_eyebrow}</span>
+                </span>
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#050814]">
+                  {websiteContent.faq_heading}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#050814]/70 leading-relaxed">
+                  {websiteContent.faq_subtitle}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {publishedFaqs.map((item) => {
+                  const isOpen = openFaqId === item.id;
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-2xl border border-[#050814]/10 bg-[#F4F7FF] overflow-hidden"
+                    >
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenFaqId(isOpen ? null : item.id)}
+                        className="w-full px-5 py-4 text-left flex items-center justify-between gap-3 hover:bg-[#EBF0FF] transition-colors cursor-pointer"
+                      >
+                        <span className="font-display text-sm font-bold text-[#050814]">
+                          {item.question}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#164BFF] shrink-0 transition-transform duration-200 ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <div className="px-5 pb-4 text-xs sm:text-sm text-[#050814]/80 leading-relaxed border-t border-[#050814]/5 pt-3 bg-white">
+                          {item.answer}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </ScrollReveal>
+        )}
       </div>
     </div>
   );

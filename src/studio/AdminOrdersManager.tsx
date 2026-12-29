@@ -159,19 +159,6 @@ export function AdminOrdersManager({
       : 'overview'
   );
 
-  useEffect(() => {
-    if (initialSection === 'quotations') {
-      setMainTab('requests');
-      setDetailTab('quotation');
-    } else if (initialSection === 'deliverables') {
-      setMainTab('requests');
-      setDetailTab('files');
-    } else if (initialSection === 'bookings') {
-      setMainTab('requests');
-      setTypeFilter('specialist_booking');
-    }
-  }, [initialSection]);
-
   const [loading, setLoading] = useState(true);
   const showListSkeleton = useDelayedSkeleton(loading, 160);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
@@ -179,7 +166,29 @@ export function AdminOrdersManager({
   // Unified Guest Requests State + Filters + Sort
   const [requests, setRequests] = useState<ClientRequestRecord[]>([]);
   const [selectedRequestId, setSelectedRequestId] = useState<string>('');
-  const [typeFilter, setTypeFilter] = useState<'all' | GuestRequestType>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | GuestRequestType>(
+    initialSection === 'bookings' ? 'specialist_booking' : 'all'
+  );
+
+  useEffect(() => {
+    if (initialSection === 'quotations') {
+      setMainTab('requests');
+      setDetailTab('quotation');
+      setTypeFilter('all');
+    } else if (initialSection === 'deliverables') {
+      setMainTab('requests');
+      setDetailTab('files');
+      setTypeFilter('all');
+    } else if (initialSection === 'bookings') {
+      setMainTab('requests');
+      setDetailTab('overview');
+      setTypeFilter('specialist_booking');
+    } else {
+      setMainTab('requests');
+      setDetailTab('overview');
+      setTypeFilter('all');
+    }
+  }, [initialSection]);
   const [statusFilter, setStatusFilter] = useState<'all' | RequestWorkflowStatus>('all');
   const [priorityFilter, setPriorityFilter] = useState<'all' | RequestPriorityLevel>('all');
   const [archiveFilter, setArchiveFilter] = useState<'active' | 'archived' | 'all'>('active');

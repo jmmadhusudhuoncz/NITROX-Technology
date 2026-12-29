@@ -790,6 +790,54 @@ export const TECHNOLOGY_ICON_CATALOG: TechIconMeta[] = [
     category: 'Communication & Productivity',
     aliases: ['discord'],
   },
+  // 15. Networking & Cloud Infrastructure
+  {
+    key: 'cloudflare',
+    label: 'Cloudflare',
+    provider: 'custom-svg',
+    iconKey: 'BrandCloudflare',
+    brandColor: '#F38020',
+    darkBgColor: '#2B1604',
+    category: 'Networking & Cloud Infrastructure',
+    aliases: ['cloudflare', 'cloudflare cdn', 'cloudflare workers', 'edge cdn'],
+  },
+  {
+    key: 'nginx',
+    label: 'Nginx',
+    provider: 'custom-svg',
+    iconKey: 'BrandNginx',
+    brandColor: '#009639',
+    darkBgColor: '#042411',
+    category: 'Networking & Cloud Infrastructure',
+    aliases: ['nginx', 'reverse proxy', 'load balancer'],
+  },
+  {
+    key: 'https-tls',
+    label: 'HTTPS / TLS',
+    provider: 'lucide',
+    iconKey: 'Lock',
+    brandColor: '#22C55E',
+    category: 'Networking & Cloud Infrastructure',
+    aliases: ['https', 'tls', 'ssl', 'ssl/tls', 'https / tls', 'https-tls', 'tls/ssl'],
+  },
+  {
+    key: 'tcp-ip-dns',
+    label: 'TCP/IP & DNS',
+    provider: 'lucide',
+    iconKey: 'Network',
+    brandColor: '#38BDF8',
+    category: 'Networking & Cloud Infrastructure',
+    aliases: ['tcp/ip', 'dns', 'tcp/ip & dns', 'tcp-ip-dns', 'networking', 'routing', 'cdn'],
+  },
+  {
+    key: 'wireguard',
+    label: 'WireGuard',
+    provider: 'lucide',
+    iconKey: 'Shield',
+    brandColor: '#E11D48',
+    category: 'Networking & Cloud Infrastructure',
+    aliases: ['wireguard', 'vpn', 'zero-trust network'],
+  },
 ];
 
 export const DEFAULT_FALLBACK_TECH_META: TechIconMeta = {
@@ -965,6 +1013,21 @@ export function resolveTechnologyIconMeta(
     }
     if (candidate.includes('space') || candidate.includes('orbit') || candidate.includes('satellite')) {
       return TECHNOLOGY_ICON_CATALOG.find((i) => i.key === 'space-engineering')!;
+    }
+    if (candidate.includes('cloudflare')) {
+      return TECHNOLOGY_ICON_CATALOG.find((i) => i.key === 'cloudflare')!;
+    }
+    if (candidate.includes('nginx')) {
+      return TECHNOLOGY_ICON_CATALOG.find((i) => i.key === 'nginx')!;
+    }
+    if (candidate.includes('wireguard') || candidate.includes('vpn')) {
+      return TECHNOLOGY_ICON_CATALOG.find((i) => i.key === 'wireguard')!;
+    }
+    if (candidate.includes('tls') || candidate.includes('ssl') || candidate.includes('https')) {
+      return TECHNOLOGY_ICON_CATALOG.find((i) => i.key === 'https-tls')!;
+    }
+    if (candidate.includes('dns') || candidate.includes('tcp') || candidate.includes('network')) {
+      return TECHNOLOGY_ICON_CATALOG.find((i) => i.key === 'tcp-ip-dns')!;
     }
     if (candidate.includes('robot')) {
       return TECHNOLOGY_ICON_CATALOG.find((i) => i.key === 'robotics')!;

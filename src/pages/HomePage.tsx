@@ -48,6 +48,10 @@ import {
   type CanonicalHomeMainSectionId,
 } from '../utils/publicContentSync';
 import { resolveHomeAboutContent } from '../utils/homeAgencyLayout';
+import {
+  getPublishedCustomBlocksForPage,
+  resolveWebsiteContent,
+} from '../utils/websiteContentConfig';
 import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import {
   HeroMetricsSkeleton,
@@ -112,6 +116,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
   const heroCopy = useMemo(() => resolveHomeHeroCopy(settings), [settings]);
   const aboutDescription = useMemo(() => resolveHomeAboutDescription(settings), [settings]);
   const aboutContent = useMemo(() => resolveHomeAboutContent(settings), [settings]);
+  const websiteContent = useMemo(() => resolveWebsiteContent(settings), [settings]);
+  const homeCustomBlocks = useMemo(
+    () => getPublishedCustomBlocksForPage(websiteContent, 'home'),
+    [websiteContent]
+  );
   const orderedMainSections = useMemo(
     () => resolveOrderedHomeMainSections(settings.home_sections_config),
     [settings.home_sections_config]
@@ -773,6 +782,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
             surface="dark"
             onNavigate={onNavigate}
             showHeader
+            showBanner={false}
             compactPreview
           />
         </div>
@@ -933,6 +943,38 @@ export function HomePage({ onNavigate }: HomePageProps) {
       {orderedMainSections.map((sectionId) => (
         <React.Fragment key={sectionId}>{renderMainSection(sectionId)}</React.Fragment>
       ))}
+      {homeCustomBlocks.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {homeCustomBlocks.map((block) => (
+              <div
+                key={block.id}
+                className="rounded-3xl bg-[#07112B] border border-[#164BFF]/40 p-6 space-y-3"
+              >
+                {block.eyebrow && (
+                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#B7FF00]">
+                    {block.eyebrow}
+                  </p>
+                )}
+                <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white">
+                  {block.title}
+                </h2>
+                <p className="text-sm text-white/80 leading-relaxed">{block.body}</p>
+                {block.cta_label && block.cta_href && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(block.cta_href!)}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B7FF00] hover:text-white cursor-pointer"
+                  >
+                    <span>{block.cta_label}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       <PromotionalAdSlot
         placement="homepage_campaign"
         currentPath="/"

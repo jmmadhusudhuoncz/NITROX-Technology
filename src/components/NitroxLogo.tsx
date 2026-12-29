@@ -45,11 +45,11 @@ export function NitroxLogo({
   return (
     <div
       className={`inline-flex items-center select-none shrink-0 ${className}`}
-      aria-label={settings.brand_name || 'NITROX Technologies'}
+      aria-label={settings.brand_name || 'NITROX Technology'}
     >
       <OptimizedImage
         src={logoSrc}
-        alt={`${settings.brand_name || 'NITROX Technologies'} Official Logo`}
+        alt={`${settings.brand_name || 'NITROX Technology'} Official Logo`}
         priority
         width={widthPx}
         height={heightPx}

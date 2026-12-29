@@ -25,6 +25,10 @@ import {
   ServiceDetailSkeleton,
 } from '../components/NitroxSkeletons';
 import { resolveServiceShowcaseMedia } from '../utils/websiteMediaCms';
+import {
+  getPublishedCustomBlocksForPage,
+  resolveWebsiteContent,
+} from '../utils/websiteContentConfig';
 
 interface ServiceDetailPageProps {
   slug: string;
@@ -32,9 +36,26 @@ interface ServiceDetailPageProps {
 }
 
 export function ServiceDetailPage({ slug, onNavigate }: ServiceDetailPageProps) {
-  const { services, sectionMedia, initialLoading, dataError, refreshBundle } = useSite();
-  const serviceIdx = services.findIndex((s) => s.slug === slug);
-  const service = serviceIdx >= 0 ? services[serviceIdx] : undefined;
+  const {
+    services,
+    sectionMedia,
+    settings,
+    initialLoading,
+    dataError,
+    refreshBundle,
+  } = useSite();
+  const normalizedSlug =
+    slug === 'seo-digital-marketing' ? 'seo' : slug;
+  const serviceIdx = services.findIndex((s) => s.slug === normalizedSlug);
+  const service =
+    serviceIdx >= 0
+      ? services[serviceIdx]
+      : services.find((s) => s.slug === slug);
+  const websiteContent = resolveWebsiteContent(settings);
+  const serviceCustomBlocks = getPublishedCustomBlocksForPage(
+    websiteContent,
+    'services'
+  );
 
   const [selectedFeatures, setSelectedFeatures] = useState<string[]>([]);
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
@@ -254,6 +275,25 @@ export function ServiceDetailPage({ slug, onNavigate }: ServiceDetailPageProps) 
                   </li>
                 ))}
               </ul>
+              {Array.isArray(service.client_benefits) &&
+                service.client_benefits.length > 0 && (
+                  <div className="pt-4 border-t border-[#050814]/10 space-y-2.5">
+                    <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-[#164BFF]">
+                      Client Benefits &amp; Outcomes
+                    </h3>
+                    <ul className="space-y-2">
+                      {service.client_benefits.map((benefit) => (
+                        <li
+                          key={benefit}
+                          className="flex items-start gap-2 text-xs sm:text-sm text-[#050814]/80"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-[#164BFF] shrink-0 mt-1" />
+                          <span>{benefit}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
             </div>
 
             <div className="editorial-card rounded-3xl p-6 space-y-4 bg-[#F4F7FF]">
@@ -478,6 +518,38 @@ export function ServiceDetailPage({ slug, onNavigate }: ServiceDetailPageProps) 
           onNavigate={onNavigate}
           variant="light"
         />
+        {serviceCustomBlocks.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {serviceCustomBlocks.map((block) => (
+              <div
+                key={block.id}
+                className="rounded-3xl bg-[#F4F7FF] border border-[#164BFF]/20 p-6 space-y-3"
+              >
+                {block.eyebrow && (
+                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#164BFF]">
+                    {block.eyebrow}
+                  </p>
+                )}
+                <h2 className="font-display text-xl font-extrabold text-[#050814]">
+                  {block.title}
+                </h2>
+                <p className="text-sm text-[#050814]/80 leading-relaxed">
+                  {block.body}
+                </p>
+                {block.cta_label && block.cta_href && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(block.cta_href!)}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#164BFF] hover:text-[#050814]"
+                  >
+                    <span>{block.cta_label}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

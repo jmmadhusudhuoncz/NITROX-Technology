@@ -183,7 +183,7 @@ export function AiVisualStudioPanel({
     [aiEligibleSlots, selectedAuditId]
   );
 
-  // Sync when triggered from Visual Audit "Open in AI Studio"
+  // Sync when triggered from Visual Audit generator button
   useEffect(() => {
     if (!initialSelectedAuditItem || !initialSelectedAuditItem.aiAllowed) return;
     setSelectedAuditId(initialSelectedAuditItem.id);
@@ -336,7 +336,7 @@ export function AiVisualStudioPanel({
       if (!resp.ok || !payload.base64Data) {
         onError(
           payload.error ||
-            'Server-side Gemini visual generation is unavailable. Stage a manual upload below instead.'
+            'Server-side visual render engine is unavailable. Stage a manual upload below instead.'
         );
         return;
       }
@@ -446,7 +446,7 @@ export function AiVisualStudioPanel({
         }
         await saveGlobalMediaAssetMetadata({
           title: `${targetAd.title} Poster`,
-          description: `Approved via AI Visual Studio for ${targetAd.title}`,
+          description: `Approved via NITROX Visual Studio for ${targetAd.title}`,
           alt_text: targetAd.title,
           file_name: optimizedPoster.name,
           bucket_name: WEBSITE_MEDIA_BUCKET,
@@ -529,7 +529,7 @@ export function AiVisualStudioPanel({
           ai_model: modelValue,
           aspect_ratio: draft.aspectRatio,
           dimensions_label: dimLabel,
-          notes: 'Approved via AI Visual Studio',
+          notes: 'Approved via NITROX Visual Studio',
         });
       } else if (targetItem?.entityType === 'service' && targetItem.entityId) {
         const targetService = (usageSources.services || []).find((s) => s.id === targetItem.entityId);
@@ -559,7 +559,7 @@ export function AiVisualStudioPanel({
           ai_model: modelValue,
           aspect_ratio: draft.aspectRatio,
           dimensions_label: dimLabel,
-          notes: 'Approved via AI Visual Studio',
+          notes: 'Approved via NITROX Visual Studio',
         });
       } else if (targetItem) {
         const existingSlot = sectionMediaList.find(
@@ -618,7 +618,7 @@ export function AiVisualStudioPanel({
           ai_model: modelValue,
           aspect_ratio: draft.aspectRatio,
           dimensions_label: dimLabel,
-          notes: 'Approved via AI Visual Studio',
+          notes: 'Approved via NITROX Visual Studio',
         });
       }
 
@@ -671,7 +671,7 @@ export function AiVisualStudioPanel({
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#164BFF]/10 text-[#164BFF] text-[11px] font-mono font-bold uppercase tracking-wider mb-1.5">
               <Wand2 className="w-3.5 h-3.5" />
-              <span>AI Visual Studio &amp; Approval Workflow</span>
+              <span>Visual Generator &amp; Approval Workflow</span>
             </div>
             <h2 className="text-lg font-bold text-[#111111]">
               Brand-Locked Visual Generation, Prompt Recipes &amp; WebP Staging
@@ -689,7 +689,7 @@ export function AiVisualStudioPanel({
             ) : aiStatus?.configured ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-semibold">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                Server Gemini Models Active
+                Server Render Engine Active
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-semibold">
@@ -705,7 +705,7 @@ export function AiVisualStudioPanel({
             <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
             <div className="space-y-1">
               <p className="font-semibold">
-                Server-side AI visual generation is inactive until a Gemini API key is configured on the backend environment.
+                Server-side visual generation requires an active backend render key.
               </p>
               <p className="text-amber-800">
                 You can generate and copy brand-locked NITROX prompts below or stage any local render into the Approval Queue for automatic WebP compression, aspect-ratio verification, publishing, and version history tracking.
@@ -832,7 +832,7 @@ export function AiVisualStudioPanel({
               <p className="text-[11px] text-gray-500">
                 {referenceImageName
                   ? `Attached: ${referenceImageName}`
-                  : 'Upload an existing layout or render to refine with Nano Banana 3 or Gemini 3 Pro Image.'}
+                  : 'Upload an existing layout or render to refine with our high-resolution visual refinement engine.'}
               </p>
             </div>
             <div className="flex items-center gap-2">

@@ -276,8 +276,14 @@ export function resolveRouteSeoMeta(params: {
   let matchedTeamMember: TeamMember | undefined;
 
   if (cleanPath.startsWith('/services/')) {
-    const slug = cleanPath.replace('/services/', '').trim();
-    matchedService = params.services.find((s) => s.slug === slug);
+    const rawSlug = cleanPath.replace('/services/', '').trim();
+    const normalizedSlug = rawSlug === 'seo-digital-marketing' ? 'seo' : rawSlug;
+    matchedService =
+      params.services.find((s) => s.slug === normalizedSlug) ||
+      params.services.find((s) => s.slug === rawSlug);
+    canonicalPath = matchedService
+      ? `/services/${matchedService.slug}`
+      : `/services/${normalizedSlug}`;
     breadcrumbItems.push({ name: 'Services', path: '/services' });
     if (matchedService) {
       resolvedTitle = `${matchedService.name} | NITROX Technology Agency Service`;

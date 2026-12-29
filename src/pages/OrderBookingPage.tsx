@@ -64,6 +64,7 @@ import {
   requireOnlineForAction,
   sanitizeOfflineOrderDraft,
 } from '../utils/pwaHelpers';
+import { resolveWebsiteContent } from '../utils/websiteContentConfig';
 
 interface OrderBookingPageProps {
   onNavigate: (path: string) => void;
@@ -755,6 +756,8 @@ export function OrderBookingPage({
     ? resolveTeamMemberAvatarUrl(activeSpecialist, sectionMedia)
     : null;
 
+  const orderContent = resolveWebsiteContent(settings);
+
   return (
     <div className="min-h-screen bg-[#F7F9FC] text-[#050814] pb-16">
       {/* Clean Deep Navy Header Band */}
@@ -766,10 +769,10 @@ export function OrderBookingPage({
                 NITROX Technology · No Account Required
               </p>
               <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight text-balance">
-                Submit an Order, Booking, or Custom Project
+                {orderContent.order_page_title}
               </h1>
               <p className="text-sm sm:text-base text-white/75 leading-relaxed">
-                Submit directly without registration or password. Receive a private Reference Code and Tracking Secret immediately after submission.
+                {orderContent.order_page_subtitle}
               </p>
             </div>
 

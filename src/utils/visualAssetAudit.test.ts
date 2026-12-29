@@ -233,8 +233,15 @@ test('resolveUniqueServiceMediaUrl and resolveUniqueProjectMediaUrl never repeat
     resolveUniqueServiceMediaUrl(srvA, 0, sectionMedia),
     'https://cdn.example.com/alpha.webp'
   );
-  // Second service without its own image gets '' instead of repeating Alpha's image
-  assert.equal(resolveUniqueServiceMediaUrl(srvB, 1, sectionMedia), '');
+  // Second service without its own image never repeats Alpha's image (and returns '' when studio fallback is disabled)
+  assert.notEqual(
+    resolveUniqueServiceMediaUrl(srvB, 1, sectionMedia),
+    'https://cdn.example.com/alpha.webp'
+  );
+  assert.equal(
+    resolveUniqueServiceMediaUrl(srvB, 1, sectionMedia, { includeStudioFallback: false }),
+    ''
+  );
 
   const projB = {
     id: 'proj-b',
@@ -256,7 +263,14 @@ test('resolveUniqueServiceMediaUrl and resolveUniqueProjectMediaUrl never repeat
     resolveUniqueProjectMediaUrl(projB, 0, sectionMedia),
     'https://cdn.example.com/beta.webp'
   );
-  assert.equal(resolveUniqueProjectMediaUrl(projC, 1, sectionMedia), '');
+  assert.notEqual(
+    resolveUniqueProjectMediaUrl(projC, 1, sectionMedia),
+    'https://cdn.example.com/beta.webp'
+  );
+  assert.equal(
+    resolveUniqueProjectMediaUrl(projC, 1, sectionMedia),
+    ''
+  );
 });
 
 test('resolveSectionSlotMedia distinguishes named page slots cleanly', () => {

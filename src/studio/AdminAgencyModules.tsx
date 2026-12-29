@@ -282,7 +282,7 @@ export function AdminCtaManager({
         eyebrow: 'Start Building',
         headline: "Let's Build Together",
         highlight_word: 'Together',
-        description: 'Share your project requirements directly with NITROX Technologies.',
+        description: 'Share your project requirements directly with NITROX Technology.',
         primary_label: 'Start a Project',
         primary_href: '/contact',
         secondary_label: 'View Services',

@@ -670,7 +670,7 @@ export function VisualAuditPanel({
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#164BFF] hover:bg-[#1139CC] text-white text-[11px] font-semibold"
                       >
                         <Sparkles className="w-3 h-3" />
-                        <span>Open in AI Studio</span>
+                        <span>Open in Visual Generator</span>
                       </button>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold">

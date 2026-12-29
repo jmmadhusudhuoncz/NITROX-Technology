@@ -248,7 +248,7 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
       },
       {
         label: t('nav.techEcosystem'),
-        description: '14-category software & engineering tools powering our work.',
+        description: '15-category software, networking, 3D & engineering tools powering our work.',
         href: '/skills',
       },
       {
@@ -1063,7 +1063,26 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
 
                     {hasSub && isSubOpen && subLinks && (
                       <div className="pl-4 pr-1 py-1 space-y-1 border-l border-[#B7FF00]/45 ml-3">
-                        {subLinks.map((sub) => (
+                        {subLinks
+                          .filter((sub) => {
+                            if (
+                              item.href === '/about' &&
+                              (sub.href === '/development' ||
+                                sub.href === '/skills' ||
+                                sub.href === '/experience')
+                            ) {
+                              return false;
+                            }
+                            if (
+                              item.href === '/services' &&
+                              (sub.href === '/solutions' ||
+                                sub.href === '/development')
+                            ) {
+                              return false;
+                            }
+                            return true;
+                          })
+                          .map((sub) => (
                           <button
                             key={`${sub.href}-${sub.label}`}
                             type="button"

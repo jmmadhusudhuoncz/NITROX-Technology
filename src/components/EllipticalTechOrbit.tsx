@@ -513,7 +513,7 @@ export const EllipticalTechOrbit: React.FC<EllipticalTechOrbitProps> = ({
     <div className="w-full space-y-6">
       {/* Control & Category Filter Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 rounded-2xl bg-[#050814] border border-white/12 md:backdrop-blur-xl shadow-lg">
-        {/* Category Pills (All 14 categories) */}
+        {/* Category Pills */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 no-scrollbar">
           <button
             type="button"
@@ -806,13 +806,13 @@ export const EllipticalTechOrbit: React.FC<EllipticalTechOrbitProps> = ({
           </div>
 
           {/* Mobile Responsive Compact Orbit + Touch Grid */}
-          <div className="md:hidden w-full p-5 space-y-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-full bg-[#B7FF00]/15 border border-[#B7FF00]/50 flex items-center justify-center">
+          <div className="relative z-10 md:hidden w-full p-5 space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 shrink-0 rounded-full bg-[#B7FF00]/15 border border-[#B7FF00]/50 flex items-center justify-center">
                   <NitroxLogo size={22} variant="mark" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="text-xs font-display font-bold text-white uppercase tracking-wider">
                     {settings.core_title || 'NITROX'} {settings.core_subtitle || 'TECHNOLOGY'}
                   </div>
@@ -821,7 +821,7 @@ export const EllipticalTechOrbit: React.FC<EllipticalTechOrbitProps> = ({
                   </div>
                 </div>
               </div>
-              <span className="text-[11px] font-mono text-[#B7FF00] px-2.5 py-1 rounded-lg bg-[#B7FF00]/10 border border-[#B7FF00]/30">
+              <span className="shrink-0 whitespace-nowrap text-[11px] font-mono text-[#B7FF00] px-2.5 py-1 rounded-lg bg-[#050814]/90 border border-[#B7FF00]/35">
                 {orbitSkills.length} Tools
               </span>
             </div>
@@ -869,7 +869,9 @@ export const EllipticalTechOrbit: React.FC<EllipticalTechOrbitProps> = ({
 
           {/* Bottom Ring Legend */}
           <div className="hidden md:flex absolute bottom-3 left-4 right-4 items-center justify-between text-[11px] font-mono text-[#64748B] pointer-events-none">
-            <span>6 Elliptical Rings · 14 Categories · Interactive 3D Depth</span>
+            <span>
+              6 Elliptical Rings · {categories.filter((c) => c.is_published !== false).length || 15} Categories · Interactive 3D Depth
+            </span>
             <span>
               {shouldAnimate ? 'ORBIT ACTIVE' : 'ORBIT PAUSED'} · {orbitSkills.length} NODES
             </span>

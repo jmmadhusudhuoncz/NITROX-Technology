@@ -42,6 +42,7 @@ import {
   type AboutAgencyContent,
   type AboutIconKey,
 } from '../utils/aboutAgencyCms';
+import { STUDIO_SECTION_DEFAULT_VISUALS } from '../utils/visualAssetAudit';
 import type { TeamMember, WebsiteSectionMedia } from '../types/database';
 
 export interface OverviewDepartmentCardItem {
@@ -222,7 +223,15 @@ export function AgencyOverviewSection({
         sanitizeImageSrc(aboutSectionMedia?.media_url);
       if (legacyUrl) return legacyUrl;
     }
-    return cmsUrl || DEFAULT_ABOUT_SHOWCASE_IMAGE;
+    if (aboutSectionMedia && aboutSectionMedia.is_published === false) {
+      return '';
+    }
+    return (
+      cmsUrl ||
+      DEFAULT_ABOUT_SHOWCASE_IMAGE ||
+      STUDIO_SECTION_DEFAULT_VISUALS.about_agency ||
+      ''
+    );
   }, [content.showcase_image.url, aboutSectionMedia, aboutSectionMediaUrl]);
 
   const overviewLoadState = useSectionLoadState({

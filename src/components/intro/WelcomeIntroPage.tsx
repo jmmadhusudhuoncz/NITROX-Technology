@@ -109,7 +109,7 @@ export function WelcomeIntroPage({
           {!logoFailed ? (
             <img
               src={INTRO_LOGO_URL}
-              alt="NITROX Technologies Logo"
+              alt="NITROX Technology Logo"
               referrerPolicy="no-referrer"
               onError={() => setLogoFailed(true)}
               className="relative z-10 w-full h-auto object-contain drop-shadow-[0_0_38px_rgba(22,75,255,0.5)]"

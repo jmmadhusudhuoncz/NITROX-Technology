@@ -219,11 +219,25 @@ export function GenericCrudManager({
     }
 
     sessionUploadedUrlsRef.current.push(uploadRes.publicUrl);
-    setEditingRow((prev) =>
-      prev ? { ...prev, [field.key]: uploadRes.publicUrl } : prev
-    );
+    const isPdfUpload =
+      file.type === 'application/pdf' ||
+      /\.pdf$/i.test(file.name) ||
+      uploadRes.publicUrl.startsWith('data:application/pdf') ||
+      /\.pdf(\?.*)?$/i.test(uploadRes.publicUrl);
+
+    setEditingRow((prev) => {
+      if (!prev) return prev;
+      const next: Record<string, unknown> = {
+        ...prev,
+        [field.key]: uploadRes.publicUrl,
+      };
+      if (config.table === 'certificates' && field.key === 'file_url') {
+        next.file_type = isPdfUpload ? 'pdf' : 'image';
+      }
+      return next;
+    });
     setFeedbackMsg(
-      `Uploaded media to ${WEBSITE_MEDIA_BUCKET} and verified public URL. Click Save to apply.`
+      `Uploaded ${isPdfUpload ? 'PDF document' : 'media'} to ${WEBSITE_MEDIA_BUCKET} and verified public URL. Click Save to apply.`
     );
   };
 
@@ -501,20 +515,50 @@ export function GenericCrudManager({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            {(Boolean(previewRow.cover_image) || Boolean(previewRow.image_url) || Boolean(previewRow.video_url)) && (
+            {(Boolean(previewRow.cover_image) ||
+              Boolean(previewRow.image_url) ||
+              Boolean(previewRow.file_url) ||
+              Boolean(previewRow.video_url)) && (
               <div className="space-y-3">
-                {Boolean(previewRow.cover_image || previewRow.image_url) && (
-                  <OptimizedImage
-                    src={resolveWebsiteMediaUrl(
-                      String(previewRow.cover_image || previewRow.image_url || ''),
-                      WEBSITE_MEDIA_BUCKET
-                    )}
-                    alt="Preview"
-                    preferSmall
-                    sizes="380px"
-                    className="w-full h-48 object-cover rounded-lg border border-gray-200 bg-gray-100"
-                  />
-                )}
+                {Boolean(previewRow.cover_image || previewRow.image_url || previewRow.file_url) && (() => {
+                  const previewMediaUrl = resolveWebsiteMediaUrl(
+                    String(previewRow.cover_image || previewRow.image_url || previewRow.file_url || ''),
+                    WEBSITE_MEDIA_BUCKET
+                  );
+                  const isPdfPreview =
+                    previewRow.file_type === 'pdf' ||
+                    previewMediaUrl.startsWith('data:application/pdf') ||
+                    /\.pdf(\?.*)?$/i.test(previewMediaUrl);
+                  if (isPdfPreview) {
+                    return (
+                      <div className="space-y-2">
+                        <iframe
+                          src={previewMediaUrl}
+                          title={String(previewRow.title || 'PDF Preview')}
+                          className="w-full h-64 rounded-lg border border-gray-200 bg-gray-100"
+                        />
+                        <a
+                          href={previewMediaUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#164BFF] hover:underline"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>Open PDF in New Tab</span>
+                        </a>
+                      </div>
+                    );
+                  }
+                  return (
+                    <OptimizedImage
+                      src={previewMediaUrl}
+                      alt="Preview"
+                      preferSmall
+                      sizes="380px"
+                      className="w-full h-48 object-cover rounded-lg border border-gray-200 bg-gray-100"
+                    />
+                  );
+                })()}
                 {Boolean(previewRow.video_url) && (
                   <video
                     src={resolveWebsiteMediaUrl(
@@ -532,7 +576,7 @@ export function GenericCrudManager({
             )}
             <div className="space-y-2">
               {Object.entries(previewRow)
-                .filter(([k, v]) => v !== null && v !== '' && !['id', 'cover_image', 'image_url', 'video_url'].includes(k))
+                .filter(([k, v]) => v !== null && v !== '' && !['id', 'cover_image', 'image_url', 'file_url', 'certificate_url', 'video_url'].includes(k))
                 .slice(0, 10)
                 .map(([key, value]) => (
                   <div key={key} className="border-b border-gray-100 pb-1.5">
@@ -728,12 +772,28 @@ export function GenericCrudManager({
                       <input
                         type="text"
                         value={String(val ?? '')}
-                        onChange={(e) =>
-                          setEditingRow({
+                        onChange={(e) => {
+                          const nextUrlVal = e.target.value;
+                          const nextRow: Record<string, unknown> = {
                             ...editingRow,
-                            [field.key]: e.target.value,
-                          })
-                        }
+                            [field.key]: nextUrlVal,
+                          };
+                          if (config.table === 'certificates' && field.key === 'file_url') {
+                            const trimmed = nextUrlVal.trim();
+                            if (
+                              trimmed.startsWith('data:application/pdf') ||
+                              /\.pdf(\?.*)?$/i.test(trimmed)
+                            ) {
+                              nextRow.file_type = 'pdf';
+                            } else if (
+                              /\.(png|jpe?g|webp|svg|avif)(\?.*)?$/i.test(trimmed) ||
+                              trimmed.startsWith('data:image/')
+                            ) {
+                              nextRow.file_type = 'image';
+                            }
+                          }
+                          setEditingRow(nextRow);
+                        }}
                         placeholder={
                           field.type === 'video'
                             ? 'https://... or upload MP4/WebM to website-media'

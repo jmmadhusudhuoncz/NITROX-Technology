@@ -72,6 +72,7 @@ export function TeamPage({ onNavigate }: TeamPageProps) {
             surface="light"
             onNavigate={onNavigate}
             showHeader
+            showBanner={false}
           />
         </section>
       </div>

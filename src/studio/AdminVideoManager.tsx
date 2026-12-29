@@ -540,7 +540,7 @@ export function AdminVideoManager({ onChanged }: AdminVideoManagerProps) {
           </h1>
           <p className="text-xs sm:text-sm text-[#9AA6B2] mt-1">
             Upload, preview, position, and assign background animation videos across all 10
-            NITROX Technologies website sections with overlay contrast and fallback controls.
+            NITROX Technology website sections with overlay contrast and fallback controls.
           </p>
         </div>
 

@@ -33,6 +33,7 @@ interface TeamSectionProps {
   surface?: 'dark' | 'light';
   onNavigate?: (path: string) => void;
   showHeader?: boolean;
+  showBanner?: boolean;
   compactPreview?: boolean;
 }
 
@@ -96,6 +97,7 @@ export function TeamSection({
   surface = 'dark',
   onNavigate,
   showHeader = true,
+  showBanner = true,
   compactPreview = false,
 }: TeamSectionProps) {
   const { teamMembers, projects, sectionMedia, initialLoading, dataError, refreshBundle } =
@@ -513,7 +515,7 @@ export function TeamSection({
         )}
 
         {/* Optional Published Team Studio Banner (Managed via Website Media Manager -> Teams) */}
-        {teamBannerMedia && (
+        {showBanner && teamBannerMedia && (
           <div className="max-w-4xl mx-auto rounded-3xl overflow-hidden border border-[#164BFF]/40 shadow-[0_18px_42px_rgba(5,8,20,0.4)]">
             {teamBannerMedia.media_type === 'video' ? (
               <OptimizedVideo

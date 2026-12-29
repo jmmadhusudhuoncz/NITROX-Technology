@@ -168,6 +168,7 @@ export const CRUD_MODULES: Record<string, CrudModuleConfig> = {
       { key: 'short_description', label: 'Short Description', type: 'textarea', required: true },
       { key: 'detailed_description', label: 'Detailed Description', type: 'textarea' },
       { key: 'deliverables', label: 'Deliverables (one per line)', type: 'json-array' },
+      { key: 'client_benefits', label: 'Client Benefits (one per line)', type: 'json-array' },
       { key: 'project_examples', label: 'Related Projects (one per line)', type: 'json-array' },
       { key: 'technologies', label: 'Technologies (one per line)', type: 'json-array' },
       { key: 'cta_label', label: 'CTA Button Label', type: 'text', placeholder: 'Book This Service' },
@@ -394,6 +395,7 @@ export const CRUD_MODULES: Record<string, CrudModuleConfig> = {
       { key: 'issuing_organization', label: 'Issuer' },
       { key: 'category', label: 'Category' },
       { key: 'issue_date', label: 'Issue Date' },
+      { key: 'file_type', label: 'Format' },
       { key: 'is_published', label: 'Published', type: 'boolean' },
     ],
     fields: [
@@ -414,7 +416,13 @@ export const CRUD_MODULES: Record<string, CrudModuleConfig> = {
           { value: 'Academic', label: 'Academic' },
         ],
       },
-      { key: 'issue_date', label: 'Issue Date', type: 'text', placeholder: '2025' },
+      { key: 'issue_date', label: 'Issue Date', type: 'text', placeholder: 'e.g. Jan 2025' },
+      {
+        key: 'expiration_date',
+        label: 'Expiration Date (Optional)',
+        type: 'text',
+        placeholder: 'e.g. Jan 2028 or Does Not Expire',
+      },
       { key: 'credential_id', label: 'Credential ID', type: 'text' },
       { key: 'file_url', label: 'Certificate Image / PDF File', type: 'image' },
       {

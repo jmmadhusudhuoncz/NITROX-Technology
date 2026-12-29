@@ -14,7 +14,7 @@ export interface VideoSectionOption {
 
 export const VIDEO_SECTION_OPTIONS: VideoSectionOption[] = [
   { id: 'home', label: 'Home (Hero)', description: 'Primary above-the-fold Hero section background' },
-  { id: 'about', label: 'About', description: 'About NITROX Technologies header banner' },
+  { id: 'about', label: 'About', description: 'About NITROX Technology header banner' },
   { id: 'services', label: 'Services', description: 'Services catalog header banner' },
   { id: 'development', label: 'Development', description: 'Development capabilities header banner' },
   { id: 'projects', label: 'Projects', description: 'Projects showcase header banner' },
